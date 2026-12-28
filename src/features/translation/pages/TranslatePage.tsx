@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { errorMessage } from '../../../core/api/errors'
 import { useProject } from '../../../core/hooks/useProject'
 import { useI18n } from '../../../core/i18n'
-import { ProjectPage } from '../../../core/layout/ProjectLayout'
+import { Page } from '../../../core/layout/AppLayout'
 import Banner from '../../../core/ui/Banner'
 import Button, { buttonClass } from '../../../core/ui/Button'
 import Disclosure from '../../../core/ui/Disclosure'
@@ -55,60 +55,68 @@ export default function TranslatePage() {
   )
 
   return (
-    <ProjectPage title={t('nav.translate')}>
-      <Section title={t('translate.title')} hint={t('translate.hint')}>
-        {filesError && <Banner className="mb-4" action={<Button variant="ghost" onClick={() => load(projectId)}>{t('common.retry')}</Button>}>{t(filesError)}</Banner>}
-        {!loading && !filesError && !files.length ? (
-          <div className="space-y-4">
-            <p className="text-muted-foreground">{t('files.empty')}</p>
-            <Link to={`/projects/${projectId}/files`} className={buttonClass()}>{t('files.add')}</Link>
-          </div>
-        ) : (
-          <form
-            className="space-y-4"
-            onSubmit={(event: React.FormEvent) => {
-              event.preventDefault()
-              void start(projectId, chosen, source, target)
-            }}
-          >
-            <FormField label={t('translate.file')}>
-              {(field) => (
-                <Select {...field} value={chosen} onChange={(e) => setFileId(e.target.value)}>
-                  <option value="">{t(loading ? 'common.loading' : 'translate.chooseFile')}</option>
-                  {files.map((file) => <option key={file.file_id} value={file.file_id}>{displayName(file.file_id)}</option>)}
-                </Select>
-              )}
-            </FormField>
-            <div className="grid gap-4 sm:grid-cols-2">
-              {languageField(t('translate.from'), source, setSource)}
-              {languageField(t('translate.to'), target, setTarget)}
-            </div>
-            {source === target && <Banner tone="warning">{t('translate.sameLanguage')}</Banner>}
-            <Button type="submit" className="w-full" loading={busy} disabled={active || !chosen || source === target}>
-              {t('translate.start')}
-            </Button>
-          </form>
-        )}
-      </Section>
-
+    <Page kicker={t('nav.workspace')} title={t('nav.translate')} description={t('translate.hint')}>
       {error && <Banner>{t(error)}</Banner>}
-      {job && <JobCard key={job.id} job={job} />}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <Section title={t('translate.title')} className="self-start">
+          {filesError && <Banner className="mb-4" action={<Button variant="ghost" onClick={() => load(projectId)}>{t('common.retry')}</Button>}>{t(filesError)}</Banner>}
+          {!loading && !filesError && !files.length ? (
+            <div className="space-y-4">
+              <p className="text-muted-foreground">{t('files.empty')}</p>
+              <Link to={`/projects/${projectId}/files`} className={buttonClass()}>{t('files.add')}</Link>
+            </div>
+          ) : (
+            <form
+              className="space-y-4"
+              onSubmit={(event: React.FormEvent) => {
+                event.preventDefault()
+                void start(projectId, chosen, source, target)
+              }}
+            >
+              <FormField label={t('translate.file')}>
+                {(field) => (
+                  <Select {...field} value={chosen} onChange={(e) => setFileId(e.target.value)}>
+                    <option value="">{t(loading ? 'common.loading' : 'translate.chooseFile')}</option>
+                    {files.map((file) => <option key={file.file_id} value={file.file_id}>{displayName(file.file_id)}</option>)}
+                  </Select>
+                )}
+              </FormField>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {languageField(t('translate.from'), source, setSource)}
+                {languageField(t('translate.to'), target, setTarget)}
+              </div>
+              {source === target && <Banner tone="warning">{t('translate.sameLanguage')}</Banner>}
+              <Button type="submit" loading={busy} disabled={active || !chosen || source === target}>
+                {t('translate.start')}
+              </Button>
+            </form>
+          )}
+        </Section>
 
-      <Disclosure icon="search" title={t('translate.find')}>
-        <form
-          className="flex flex-wrap items-end gap-3"
-          onSubmit={(event: React.FormEvent) => {
-            event.preventDefault()
-            void find(projectId, number.trim())
-          }}
-        >
-          <FormField label={t('translate.numberLabel')} className="flex-1 basis-48">
-            {(field) => <Input {...field} inputMode="numeric" value={number} onChange={(e) => setNumber(e.target.value)} />}
-          </FormField>
-          <Button type="submit" variant="outline" disabled={busy || !/^[1-9]\d{0,9}$/.test(number.trim())}>{t('translate.show')}</Button>
-        </form>
-      </Disclosure>
-    </ProjectPage>
+        <div className="min-w-0 space-y-6">
+          {job ? (
+            <JobCard key={job.id} job={job} />
+          ) : (
+            <Section title={t('translate.status')}><p className="text-muted-foreground">{t('translate.none')}</p></Section>
+          )}
+
+          <Disclosure icon="search" title={t('translate.find')}>
+            <form
+              className="flex flex-wrap items-end gap-3"
+              onSubmit={(event: React.FormEvent) => {
+                event.preventDefault()
+                void find(projectId, number.trim())
+              }}
+            >
+              <FormField label={t('translate.numberLabel')} className="flex-1 basis-48">
+                {(field) => <Input {...field} inputMode="numeric" value={number} onChange={(e) => setNumber(e.target.value)} />}
+              </FormField>
+              <Button type="submit" variant="outline" disabled={busy || !/^[1-9]\d{0,9}$/.test(number.trim())}>{t('translate.show')}</Button>
+            </form>
+          </Disclosure>
+        </div>
+      </div>
+    </Page>
   )
 }
 

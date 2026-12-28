@@ -35,7 +35,7 @@ export default function VoiceRecordButton({ disabled, onText, onError }: Props) 
 
   if (transcribing) {
     return (
-      <span role="status" className="flex h-11 w-11 shrink-0 items-center justify-center text-primary">
+      <span role="status" className="flex h-11 w-11 shrink-0 items-center justify-center text-primary-text">
         <Spinner />
         <span className="sr-only">{t('voice.transcribing')}</span>
       </span>

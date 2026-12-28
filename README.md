@@ -3,7 +3,7 @@
 Web client (Arabic and English) for the [RAG Knowledge Engine](https://github.com/AbdElrhmanmwadi/rag-knowledge-engine):
 upload documents, chat with them, ask by voice, search, and translate files.
 The mobile app, [knowledge-engine-mobile](https://github.com/AbdElrhmanmwadi/knowledge-engine-mobile),
-uses the same accounts, projects and design.
+uses the same accounts and projects.
 
 React 18, TypeScript, Vite, Tailwind CSS, Zustand and Axios.
 

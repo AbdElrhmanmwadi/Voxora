@@ -7,7 +7,8 @@ import Dialog from '../ui/Dialog'
 import IconButton from '../ui/IconButton'
 import Segmented from '../ui/Segmented'
 
-export default function SettingsButton() {
+/** `withSignOut` also shows signing out beside the button, where there is room. */
+export default function SettingsButton({ withSignOut }: { withSignOut?: boolean }) {
   const [open, setOpen] = useState<'settings' | 'signOut' | null>(null)
   const { t, language, setLanguage } = useI18n()
   const { theme, setTheme } = useTheme()
@@ -16,6 +17,9 @@ export default function SettingsButton() {
   return (
     <>
       <IconButton icon="settings" label={t('settings.title')} onClick={() => setOpen('settings')} />
+      {withSignOut && (
+        <Button variant="ghost" className="hidden sm:inline-flex" onClick={() => setOpen('signOut')}>{t('settings.signOut')}</Button>
+      )}
       {open === 'settings' && (
         <Dialog title={t('settings.title')} onClose={() => setOpen(null)}>
           <div className="space-y-5">

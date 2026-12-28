@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useProject } from '../../core/hooks/useProject'
 import { useI18n } from '../../core/i18n'
-import { ProjectPage } from '../../core/layout/ProjectLayout'
+import { Page } from '../../core/layout/AppLayout'
 import Answer from '../../core/ui/Answer'
 import Banner from '../../core/ui/Banner'
 import Button, { buttonClass } from '../../core/ui/Button'
@@ -54,26 +54,26 @@ function Chat({ projectId }: { projectId: string }) {
     />
   )
 
+  const newChat = <Button icon="plus" onClick={chat.startNew}>{t('chat.new')}</Button>
+
   return (
-    <ProjectPage
-      fixed
-      title={t('nav.chat')}
-      actions={
-        <>
-          <span className="lg:hidden"><IconButton icon="history" label={t('chat.history')} onClick={() => setShowHistory(true)} /></span>
-          <IconButton icon="plus" label={t('chat.new')} onClick={chat.startNew} />
-        </>
-      }
-    >
-      <div className="flex h-full">
+    <Page fixed title={t('nav.chat')}>
+      <div className="flex h-full overflow-hidden rounded-md border bg-card">
+        <aside aria-label={t('chat.history')} className="hidden w-64 shrink-0 flex-col border-e lg:flex">
+          <div className="border-b p-3 [&>button]:w-full">{newChat}</div>
+          <div className="min-h-0 flex-1 overflow-y-auto p-2">
+            <h2 className="kicker px-3 py-2">{t('chat.history')}</h2>
+            {history}
+          </div>
+        </aside>
         <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex items-center justify-between border-b p-2 lg:hidden">
+            <Button variant="ghost" icon="history" onClick={() => setShowHistory(true)}>{t('chat.history')}</Button>
+            {newChat}
+          </div>
           <Messages chat={chat} projectId={projectId} noFiles={noFiles} />
           <Composer streaming={chat.streaming} disabled={chat.loading} onSend={(text) => void chat.send(text)} onStop={chat.stop} />
         </div>
-        <aside aria-label={t('chat.history')} className="hidden w-72 shrink-0 overflow-y-auto border-s p-4 lg:block">
-          <h2 className="mb-2 px-3 text-lg font-semibold">{t('chat.history')}</h2>
-          {history}
-        </aside>
       </div>
       {showHistory && <Dialog title={t('chat.history')} onClose={() => setShowHistory(false)}>{history}</Dialog>}
       {deleting && (
@@ -85,7 +85,7 @@ function Chat({ projectId }: { projectId: string }) {
           onClose={() => setDeleting(null)}
         />
       )}
-    </ProjectPage>
+    </Page>
   )
 }
 
@@ -110,9 +110,9 @@ function Messages({ chat, projectId, noFiles }: { chat: ReturnType<typeof useAge
       onScroll={({ currentTarget: el }) => {
         follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60
       }}
-      className="min-h-0 flex-1 overflow-y-auto"
+      className="min-h-0 flex-1 overflow-y-auto bg-background"
     >
-      <div className="mx-auto max-w-3xl space-y-4 px-4 py-6 sm:px-8">
+      <div className="mx-auto max-w-3xl space-y-4 p-4 sm:p-6">
         {error && <Banner>{t(error)}</Banner>}
         {loading && (
           <p role="status" className="flex items-center justify-center gap-3 py-10 text-muted-foreground"><Spinner />{t('common.loading')}</p>
@@ -153,7 +153,7 @@ function Message({ message, question, projectId, sessionId, onRetry }: MessagePr
   if (message.role === 'user') {
     return (
       <div className="flex justify-end">
-        <p dir="auto" className="max-w-[85%] whitespace-pre-wrap break-words rounded-card rounded-ee-md bg-bubble px-5 py-3 text-field-foreground">
+        <p dir="auto" className="max-w-[85%] whitespace-pre-wrap break-words rounded-md bg-primary px-4 py-2.5 text-primary-foreground">
           {message.content}
         </p>
       </div>
@@ -161,7 +161,7 @@ function Message({ message, question, projectId, sessionId, onRetry }: MessagePr
   }
   return (
     <article>
-      <div className="rounded-card rounded-es-md bg-card px-5 py-4">
+      <div className="rounded-md border bg-card px-4 py-3">
         {message.content && <Answer text={message.content} />}
         {message.state === 'streaming' && !message.content && (
           <p className="flex items-center gap-3 text-muted-foreground"><Spinner />{t('chat.thinking')}</p>
@@ -212,10 +212,10 @@ function Composer({ streaming, disabled, onSend, onStop }: { streaming: boolean;
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl shrink-0 px-4 pb-4 pt-2 sm:px-8 md:pb-6">
+    <div className="shrink-0 border-t p-3">
       {voiceError && <Banner className="mb-2">{t(voiceError)}</Banner>}
       <div className="flex items-end gap-2">
-        <div className="flex min-w-0 flex-1 items-end rounded-[1.75rem] bg-card pe-1.5 focus-within:outline focus-within:outline-2 focus-within:outline-primary">
+        <div className="flex min-w-0 flex-1 items-end rounded-md border border-input bg-background pe-0.5 focus-within:outline focus-within:outline-2 focus-within:outline-primary">
           <textarea
             ref={field}
             // Empty, it would show the hint left to right in Arabic.
@@ -227,9 +227,9 @@ function Composer({ streaming, disabled, onSend, onStop }: { streaming: boolean;
             placeholder={t('chat.placeholder')}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={handleKey}
-            className="min-h-14 min-w-0 flex-1 resize-none bg-transparent px-5 py-4 placeholder:text-muted-foreground focus:outline-none"
+            className="min-h-12 min-w-0 flex-1 resize-none bg-transparent px-3 py-3 text-base placeholder:text-muted-foreground focus:outline-none sm:text-sm"
           />
-          <div className="py-1.5">
+          <div className="py-0.5">
             <VoiceRecordButton disabled={disabled || streaming} onError={setVoiceError} onText={(spoken) => setText((typed) => (typed ? `${typed} ${spoken}` : spoken))} />
           </div>
         </div>
@@ -239,12 +239,12 @@ function Composer({ streaming, disabled, onSend, onStop }: { streaming: boolean;
           disabled={!streaming && !canSend}
           aria-label={t(streaming ? 'chat.stop' : 'chat.send')}
           title={t(streaming ? 'chat.stop' : 'chat.send')}
-          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition hover:opacity-90 disabled:bg-muted disabled:text-muted-foreground"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground transition hover:opacity-90 disabled:bg-muted disabled:text-muted-foreground"
         >
           <Icon name={streaming ? 'stop' : 'arrowUp'} className="h-6 w-6" />
         </button>
       </div>
-      {text.length > MAX_LENGTH - 500 && <p className="mt-1 px-5 text-sm text-muted-foreground">{text.length} / {MAX_LENGTH}</p>}
+      {text.length > MAX_LENGTH - 500 && <p className="mt-1 px-3 text-xs text-muted-foreground">{text.length} / {MAX_LENGTH}</p>}
     </div>
   )
 }
@@ -260,11 +260,11 @@ function History({ sessions, current, onOpen, onDelete }: HistoryProps) {
         const active = session.session_id === current
         const title = session.title || t('chat.untitled')
         return (
-          <li key={session.session_id} className={cn('flex items-center rounded-control', active ? 'bg-lime text-lime-foreground' : 'hover:bg-card')}>
-            <button type="button" aria-current={active || undefined} onClick={() => onOpen(session.session_id)} className="min-h-14 min-w-0 flex-1 rounded-control px-3 py-2 text-start">
+          <li key={session.session_id} className={cn('flex items-center rounded-md', active ? 'bg-primary/10 text-primary-text' : 'hover:bg-muted')}>
+            <button type="button" aria-current={active || undefined} onClick={() => onOpen(session.session_id)} className="min-h-12 min-w-0 flex-1 rounded-md px-3 py-2 text-start">
               <bdi className="block truncate font-medium">{title}</bdi>
               {session.updated_at && (
-                <span className={cn('block text-sm', !active && 'text-muted-foreground')}>{timeAgo(session.updated_at, language)}</span>
+                <span className={cn('block text-xs', !active && 'text-muted-foreground')}>{timeAgo(session.updated_at, language)}</span>
               )}
             </button>
             <IconButton icon="trash" label={t('chat.deleteOf', { title })} onClick={() => onDelete(session)} />

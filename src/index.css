@@ -2,47 +2,44 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Same values as the Voxora mobile app (lib/core/theme). */
 @layer base {
 	:root {
-		--field: 175 83% 14%;
-		--bubble: 175 83% 14%;
-		--background: 0 0% 100%;
-		--foreground: 172 33% 9%;
-		--card: 156 20% 95%;
-		--muted: 158 16% 90%;
-		--muted-foreground: 171 11% 34%;
-		--border: 160 16% 89%;
-		--outline: 169 8% 52%;
-		--primary: 175 83% 14%;
+		--background: 40 20% 98%;
+		--foreground: 20 14% 10%;
+		--card: 40 16% 99%;
+		--muted: 30 10% 95%;
+		--muted-foreground: 20 8% 42%;
+		--border: 30 10% 90%;
+		--input: 30 10% 82%;
+		--primary: 16 80% 44%;
 		--primary-foreground: 0 0% 100%;
-		--success: 155 75% 22%;
-		--success-soft: 148 41% 92%;
-		--warning: 34 100% 23%;
-		--warning-soft: 40 100% 90%;
-		--danger: 4 74% 40%;
-		--danger-soft: 6 85% 95%;
+		--primary-text: 16 82% 39%;
+		--success: 160 84% 22%;
+		--success-soft: 152 76% 95%;
+		--warning: 28 85% 28%;
+		--warning-soft: 48 96% 93%;
+		--danger: 0 72% 42%;
+		--danger-soft: 0 80% 96%;
 		color-scheme: light;
 	}
 
 	.dark {
-		--field: 174 78% 11%;
-		--bubble: 173 63% 19%;
-		--background: 173 24% 7%;
-		--foreground: 167 24% 93%;
-		--card: 171 21% 12%;
-		--muted: 169 17% 18%;
-		--muted-foreground: 168 12% 68%;
-		--border: 169 17% 18%;
-		--outline: 170 9% 49%;
-		--primary: 72 85% 68%;
-		--primary-foreground: 172 45% 13%;
-		--success: 151 58% 68%;
-		--success-soft: 160 40% 14%;
-		--warning: 37 100% 75%;
-		--warning-soft: 37 50% 14%;
-		--danger: 6 100% 80%;
-		--danger-soft: 4 40% 16%;
+		--background: 20 14% 6%;
+		--foreground: 40 20% 96%;
+		--card: 20 14% 8%;
+		--muted: 20 10% 14%;
+		--muted-foreground: 20 8% 62%;
+		--border: 20 10% 16%;
+		--input: 20 10% 26%;
+		--primary: 16 80% 50%;
+		--primary-foreground: 20 14% 6%;
+		--primary-text: 16 85% 62%;
+		--success: 152 60% 68%;
+		--success-soft: 158 40% 11%;
+		--warning: 40 90% 70%;
+		--warning-soft: 32 45% 12%;
+		--danger: 4 90% 74%;
+		--danger-soft: 2 40% 14%;
 		color-scheme: dark;
 	}
 
@@ -50,15 +47,16 @@
 
 	html, body, #root { min-height: 100%; }
 
-	body { @apply bg-field font-sans leading-relaxed text-foreground antialiased; }
+	body { @apply bg-background font-sans text-sm leading-6 text-foreground antialiased; }
+
+	/* Letter spacing breaks the joins between Arabic letters. */
+	[dir='rtl'] * { letter-spacing: 0 !important; }
 
 	button, input, textarea, select { font: inherit; }
 
 	:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 2px; }
 
-	.on-field :focus-visible { outline-color: #D8F36A; }
-
-	::selection { background: #D8F36A; color: #12302C; }
+	::selection { background: hsl(var(--primary) / 0.15); }
 
 	@media (prefers-reduced-motion: reduce) {
 		*, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
@@ -67,20 +65,22 @@
 
 @layer components {
 	.control {
-		@apply min-h-12 w-full rounded-control border border-outline bg-background px-4 py-2.5 text-base text-foreground placeholder:text-muted-foreground disabled:opacity-60;
+		@apply min-h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-base text-foreground placeholder:text-muted-foreground disabled:opacity-60 sm:min-h-10 sm:text-sm;
 	}
 	.control:focus { @apply border-primary; outline: 2px solid hsl(var(--primary)); outline-offset: -1px; }
 	.control[aria-invalid='true'] { @apply border-danger; }
+
+	.kicker { @apply font-display text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground; }
 
 	/* Markdown answers: the reset above removes list marks and headings. */
 	.answer > * + * { @apply mt-3; }
 	.answer ul { @apply list-disc ps-6; }
 	.answer ol { @apply list-decimal ps-6; }
 	.answer li + li { @apply mt-1; }
-	.answer :is(h1, h2, h3, h4) { @apply text-lg font-semibold; }
+	.answer :is(h1, h2, h3, h4) { @apply font-display text-base font-bold; }
 	.answer a { @apply underline underline-offset-4; }
-	.answer code { @apply rounded bg-muted px-1.5 py-0.5 font-mono text-sm; }
-	.answer pre { @apply overflow-x-auto rounded-control bg-muted p-4; }
+	.answer code { @apply rounded bg-muted px-1.5 py-0.5 font-mono text-xs; }
+	.answer pre { @apply overflow-x-auto rounded-md bg-muted p-3; }
 	.answer pre code { @apply bg-transparent p-0; }
 	.answer blockquote { @apply border-s-4 ps-4 text-muted-foreground; }
 	.answer table { @apply block overflow-x-auto; }

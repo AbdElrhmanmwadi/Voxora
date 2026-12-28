@@ -7,23 +7,24 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        field: { DEFAULT: token('field'), foreground: '#FFFFFF', muted: '#C4D8D4' },
-        bubble: token('bubble'),
-        lime: { DEFAULT: '#D8F36A', foreground: '#12302C' },
         background: token('background'),
         foreground: token('foreground'),
         card: token('card'),
-        muted: token('muted'),
-        'muted-foreground': token('muted-foreground'),
+        muted: { DEFAULT: token('muted'), foreground: token('muted-foreground') },
         border: token('border'),
-        outline: token('outline'),
-        primary: { DEFAULT: token('primary'), foreground: token('primary-foreground') },
+        input: token('input'),
+        primary: { DEFAULT: token('primary'), foreground: token('primary-foreground'), text: token('primary-text') },
         success: { DEFAULT: token('success'), soft: token('success-soft') },
         warning: { DEFAULT: token('warning'), soft: token('warning-soft') },
         danger: { DEFAULT: token('danger'), soft: token('danger-soft') }
       },
-      borderRadius: { control: '1rem', card: '1.5rem', sheet: '2rem' },
-      fontFamily: { sans: ['IBM Plex Sans Arabic', 'ui-sans-serif', 'system-ui', 'sans-serif'] }
+      fontFamily: {
+        sans: ['Manrope', 'Noto Sans Arabic', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['Space Grotesk', 'Noto Sans Arabic', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace']
+      },
+      animation: { 'fade-in': 'fadeIn 0.3s ease-out' },
+      keyframes: { fadeIn: { from: { opacity: '0' }, to: { opacity: '1' } } }
     }
   },
   plugins: []

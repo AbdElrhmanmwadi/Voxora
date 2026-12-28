@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { errorMessage } from '../../../core/api/errors'
 import { useI18n } from '../../../core/i18n'
-import HeroLayout from '../../../core/layout/HeroLayout'
+import AuthLayout from '../../../core/layout/AuthLayout'
 import Banner from '../../../core/ui/Banner'
 import Button from '../../../core/ui/Button'
 import FormField from '../../../core/ui/FormField'
@@ -41,7 +41,7 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <HeroLayout narrow title={t('auth.forgotTitle')} subtitle={t('auth.forgotSubtitle')}>
+    <AuthLayout title={t('auth.forgotTitle')} subtitle={t('auth.forgotSubtitle')}>
       <form onSubmit={submit} className="space-y-4">
         <FormField label={t('auth.email')}>
           {(field) => <Input {...field} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />}
@@ -53,8 +53,8 @@ export default function ForgotPasswordPage() {
         </Button>
       </form>
       <p className="mt-6 text-center">
-        <Link to="/login" className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline">{t('auth.backToSignIn')}</Link>
+        <Link to="/login" className="inline-flex min-h-11 items-center font-medium text-primary-text underline-offset-4 hover:underline">{t('auth.backToSignIn')}</Link>
       </p>
-    </HeroLayout>
+    </AuthLayout>
   )
 }

@@ -49,7 +49,7 @@ export default function Icon({ name, className }: { name: IconName; className?: 
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      className={cn('shrink-0', !className?.includes('h-') && 'h-5 w-5', name.startsWith('chevron') && name !== 'chevronDown' && 'rtl:-scale-x-100', className)}
+      className={cn('shrink-0', !className?.includes('h-') && 'h-[18px] w-[18px]', name.startsWith('chevron') && name !== 'chevronDown' && 'rtl:-scale-x-100', className)}
     >
       <path d={PATHS[name]} />
     </svg>

@@ -12,7 +12,7 @@ export default function IconButton({ icon, label, className, ...props }: Props) 
       aria-label={label}
       title={label}
       className={cn(
-        'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition disabled:opacity-50 [&:hover]:bg-[color-mix(in_srgb,currentColor_12%,transparent)]',
+        'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md sm:h-10 sm:w-10 transition disabled:opacity-50 [&:hover]:bg-[color-mix(in_srgb,currentColor_12%,transparent)]',
         className
       )}
     >

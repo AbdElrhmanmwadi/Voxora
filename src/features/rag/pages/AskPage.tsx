@@ -2,14 +2,15 @@ import React, { useRef, useState } from 'react'
 import { errorMessage } from '../../../core/api/errors'
 import { useProject } from '../../../core/hooks/useProject'
 import { useI18n } from '../../../core/i18n'
-import { ProjectPage } from '../../../core/layout/ProjectLayout'
+import { Page } from '../../../core/layout/AppLayout'
 import Answer from '../../../core/ui/Answer'
 import Banner from '../../../core/ui/Banner'
 import Button from '../../../core/ui/Button'
+import EmptyState from '../../../core/ui/EmptyState'
 import FormField from '../../../core/ui/FormField'
+import IconButton from '../../../core/ui/IconButton'
 import Input from '../../../core/ui/Input'
 import Section from '../../../core/ui/Section'
-import Segmented from '../../../core/ui/Segmented'
 import Textarea from '../../../core/ui/Textarea'
 import { toast } from '../../../core/ui/toast'
 import FeedbackButtons from '../../feedback/components/FeedbackButtons'
@@ -17,121 +18,109 @@ import VoiceRecordButton from '../../voice/components/VoiceRecordButton'
 import { askQuestion, MAX_SOURCES, searchPassages, type Passage } from '../api/ragApi'
 import { PassageBox } from '../components'
 
-type Mode = 'answer' | 'passages'
-type Result = { id: number; question: string; answer?: string; passages?: Passage[] }
-
 export default function AskPage() {
   const { projectId } = useProject()
   return <Ask key={projectId} projectId={projectId} />
 }
 
 function Ask({ projectId }: { projectId: string }) {
-  const [mode, setMode] = useState<Mode>('answer')
   const [text, setText] = useState('')
   const [limit, setLimit] = useState('5')
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState<'ask' | 'search' | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [results, setResults] = useState<Partial<Record<Mode, Result>>>({})
+  const [answer, setAnswer] = useState<{ id: number; question: string; text: string } | null>(null)
+  const [found, setFound] = useState<{ id: number; passages: Passage[] } | null>(null)
   const count = useRef(0)
   const { t } = useI18n()
   const sources = Number(limit)
   const limitValid = Number.isInteger(sources) && sources >= 1 && sources <= MAX_SOURCES
-  const result = results[mode]
-  const asking = mode === 'answer'
+  const canRun = Boolean(text.trim()) && limitValid && !busy
 
-  async function submit(event: React.FormEvent) {
-    event.preventDefault()
+  async function run(kind: 'ask' | 'search') {
+    if (!canRun) return
     const question = text.trim()
-    if (!question || !limitValid || busy) return
-    setBusy(true)
+    const id = (count.current += 1)
+    setBusy(kind)
     setError(null)
     try {
-      const found = asking
-        ? { answer: await askQuestion(projectId, question, sources) }
-        : { passages: await searchPassages(projectId, question, sources) }
-      setResults((all) => ({ ...all, [mode]: { id: (count.current += 1), question, ...found } }))
+      if (kind === 'ask') setAnswer({ id, question, text: await askQuestion(projectId, question, sources) })
+      else setFound({ id, passages: await searchPassages(projectId, question, sources) })
     } catch (cause) {
       setError(errorMessage(cause))
     } finally {
-      setBusy(false)
+      setBusy(null)
     }
   }
 
+  function copy(value: string) {
+    navigator.clipboard?.writeText(value).then(
+      () => toast.success('common.copied'),
+      () => toast.error('errors.copy')
+    )
+  }
+
   return (
-    <ProjectPage title={t('ask.title')}>
-      <fieldset disabled={busy} className="contents">
-        <Segmented<Mode>
-          hideLabel
-          label={t('ask.mode')}
-          value={mode}
-          onChange={(next) => {
-            setMode(next)
-            setError(null)
-          }}
-          options={[{ value: 'answer', label: t('ask.modeAnswer') }, { value: 'passages', label: t('ask.modePassages') }]}
-        />
-      </fieldset>
-
-      <Section title={t(asking ? 'ask.askTitle' : 'ask.searchTitle')} hint={t(asking ? 'ask.askHint' : 'ask.searchHint')}>
-        <form onSubmit={submit} className="space-y-4">
-          <FormField label={t(asking ? 'ask.question' : 'ask.query')}>
-            {(field) => (
-              <div className="relative">
-                <Textarea {...field} value={text} maxLength={8000} onChange={(e) => setText(e.target.value)} className="pe-14" />
-                <div className="absolute end-1.5 top-1.5">
-                  <VoiceRecordButton disabled={busy} onText={setText} onError={setError} />
-                </div>
-              </div>
-            )}
-          </FormField>
-          <FormField
-            label={t(asking ? 'ask.sourcesToUse' : 'ask.resultLimit')}
-            error={limitValid ? null : t('ask.limitRange', { max: MAX_SOURCES })}
-            className="max-w-52"
-          >
-            {(field) => <Input {...field} type="number" min={1} max={MAX_SOURCES} value={limit} onChange={(e) => setLimit(e.target.value)} />}
-          </FormField>
-          <Button type="submit" loading={busy} disabled={!text.trim() || !limitValid} className="w-full">
-            {busy ? t(asking ? 'chat.thinking' : 'ask.searching') : t(asking ? 'ask.ask' : 'ask.search')}
-          </Button>
-        </form>
-      </Section>
-
+    <Page kicker={t('nav.workspace')} title={t('ask.title')} description={t('ask.askHint')}>
       {error && <Banner>{t(error)}</Banner>}
-      <div aria-live="polite" aria-busy={busy}>
-        {result?.answer !== undefined && (
-          <Section
-            title={t('ask.answer')}
-            action={
-              <Button
-                variant="ghost"
-                icon="copy"
-                onClick={() =>
-                  navigator.clipboard?.writeText(result.answer ?? '').then(
-                    () => toast.success('common.copied'),
-                    () => toast.error('errors.copy')
-                  )
-                }
-              >
-                {t('common.copy')}
-              </Button>
-            }
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <Section title={t('ask.question')} className="self-start">
+          <form
+            className="space-y-4"
+            onSubmit={(event: React.FormEvent) => {
+              event.preventDefault()
+              void run('ask')
+            }}
           >
-            <p className="mb-3 text-muted-foreground"><bdi>{result.question}</bdi></p>
-            <Answer text={result.answer} />
-            <div className="mt-3 border-t pt-2">
-              <FeedbackButtons key={result.id} projectId={projectId} question={result.question} answer={result.answer} />
+            <div className="relative">
+              <Textarea aria-label={t('ask.question')} value={text} maxLength={8000} onChange={(e) => setText(e.target.value)} className="pe-12" />
+              <div className="absolute end-0.5 top-0.5">
+                <VoiceRecordButton disabled={busy !== null} onText={setText} onError={setError} />
+              </div>
             </div>
-          </Section>
-        )}
-        {result?.passages && (
-          <Section plain title={t('ask.results', { count: result.passages.length })}>
-            <ul className="space-y-3">
-              {result.passages.map((passage, index) => <PassageBox key={`${result.id}-${index}`} passage={passage} />)}
-            </ul>
-          </Section>
-        )}
+            <FormField label={t('ask.limit')} error={limitValid ? null : t('ask.limitRange', { max: MAX_SOURCES })} className="max-w-44">
+              {(field) => <Input {...field} type="number" min={1} max={MAX_SOURCES} value={limit} onChange={(e) => setLimit(e.target.value)} />}
+            </FormField>
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" loading={busy === 'ask'} disabled={!canRun}>{t(busy === 'ask' ? 'chat.thinking' : 'ask.ask')}</Button>
+              <Button variant="outline" icon="search" loading={busy === 'search'} disabled={!canRun} onClick={() => run('search')}>
+                {t(busy === 'search' ? 'ask.searching' : 'ask.search')}
+              </Button>
+            </div>
+          </form>
+        </Section>
+
+        <Section
+          title={t('ask.answer')}
+          className="self-start"
+          action={answer && <IconButton icon="copy" label={t('common.copy')} onClick={() => copy(answer.text)} className="-my-2 -me-2" />}
+        >
+          <div aria-live="polite">
+            {answer ? (
+              <>
+                <p className="mb-3 text-muted-foreground"><bdi>{answer.question}</bdi></p>
+                <Answer text={answer.text} />
+              </>
+            ) : (
+              <EmptyState icon="chat" description={t('ask.noAnswerYet')} />
+            )}
+          </div>
+          {answer && (
+            <div className="mt-3 border-t pt-2">
+              <FeedbackButtons key={answer.id} projectId={projectId} question={answer.question} answer={answer.text} />
+            </div>
+          )}
+        </Section>
       </div>
-    </ProjectPage>
+
+      <Section title={t('ask.resultsTitle')} hint={found ? t('ask.results', { count: found.passages.length }) : undefined}>
+        {found ? (
+          <ul className="space-y-3">
+            {found.passages.map((passage, index) => <PassageBox key={`${found.id}-${index}`} passage={passage} />)}
+          </ul>
+        ) : (
+          <EmptyState icon="search" description={t('ask.noResultsYet')} />
+        )}
+      </Section>
+    </Page>
   )
 }

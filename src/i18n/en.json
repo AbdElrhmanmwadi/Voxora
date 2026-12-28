@@ -12,7 +12,8 @@
     "retry": "Try again",
     "save": "Save",
     "showLess": "Show less",
-    "showMore": "Show more"
+    "showMore": "Show more",
+    "beta": "Beta"
   },
   "settings": {
     "title": "Settings",
@@ -26,17 +27,21 @@
     "signOutBody": "You’ll need to sign in again to reach your projects."
   },
   "nav": {
-    "projects": "Your projects",
+    "projects": "Projects",
     "sections": "Project sections",
     "chat": "Chat",
     "files": "Documents",
     "ask": "Ask",
     "voice": "Voice",
-    "translate": "Translate"
+    "translate": "Translate",
+    "workspace": "Workspace",
+    "library": "Library",
+    "overview": "Overview",
+    "openHint": "Open a project to use its tools.",
+    "signedInAs": "Signed in as {name}"
   },
   "projects": {
-    "headline": "Your documents answer your questions",
-    "title": "Your projects",
+    "title": "Projects",
     "new": "New project",
     "creating": "Creating…",
     "empty": "No projects yet",
@@ -54,7 +59,8 @@
     "deleteOf": "Delete {name}",
     "deleteTitle": "Delete {name}?",
     "deleteBody": "Its documents, search index and answers will be deleted permanently.",
-    "deleted": "Project deleted"
+    "deleted": "Project deleted",
+    "description": "Open a project to manage its documents, ask about them and translate them."
   },
   "chat": {
     "new": "New chat",
@@ -113,21 +119,19 @@
       "uploaded": "Uploaded {name}",
       "prepared": "Text split into sections: {count}",
       "ready": "Ready for questions"
+    },
+    "readyBadge": "Ready",
+    "noActivity": "Nothing yet.",
+    "count": {
+      "zero": "No documents",
+      "one": "{count} document",
+      "other": "{count} documents"
     }
   },
   "ask": {
     "title": "Ask and search",
-    "mode": "What you want",
-    "modeAnswer": "Answer",
-    "modePassages": "Passages",
-    "askTitle": "Ask a question",
-    "askHint": "One question, one answer. For follow-up questions use Chat.",
-    "searchTitle": "Search your documents",
-    "searchHint": "Find the parts of your documents that match a phrase.",
+    "askHint": "Get an answer, or search for the parts of your documents that match.",
     "question": "Your question",
-    "query": "What are you looking for?",
-    "sourcesToUse": "Sources to use",
-    "resultLimit": "Number of results",
     "limitRange": "Enter a number from 1 to {max}.",
     "ask": "Ask",
     "search": "Search",
@@ -142,7 +146,11 @@
     "sources": {
       "one": "{count} source",
       "other": "{count} sources"
-    }
+    },
+    "noAnswerYet": "Ask a question to see the answer here.",
+    "noResultsYet": "Search to see the matching parts of your documents.",
+    "resultsTitle": "Search results",
+    "limit": "Number of sources"
   },
   "voice": {
     "title": "Ask by voice",
@@ -177,7 +185,8 @@
     "hide": "Hide this translation",
     "find": "Find an earlier translation",
     "numberLabel": "Translation number",
-    "show": "Show status"
+    "show": "Show status",
+    "none": "No translation yet."
   },
   "languages": {
     "en": "English",
@@ -279,5 +288,20 @@
     "micUnavailable": "Recording needs a modern browser and a secure (HTTPS) address.",
     "micGeneric": "Couldn’t start recording. Check your microphone.",
     "copy": "Couldn’t copy the text."
+  },
+  "brand": {
+    "tagline": "AI knowledge infrastructure for serious work.",
+    "description": "Answers, conversations, voice and translation from your own documents, in one place.",
+    "ask": "Grounded answers from your documents",
+    "chat": "Conversations that remember the context",
+    "voice": "Speak, and hear the answer",
+    "translate": "Your documents in another language"
+  },
+  "overview": {
+    "kicker": "Project overview",
+    "description": "Add documents, then ask, talk or translate.",
+    "addFirst": "Add a document first",
+    "files": "Add documents and make them ready for questions.",
+    "manage": "Manage documents"
   }
 }

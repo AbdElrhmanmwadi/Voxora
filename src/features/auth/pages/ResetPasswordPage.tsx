@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { ApiClientError, errorMessage } from '../../../core/api/errors'
 import { clearTokens } from '../../../core/auth/authStorage'
 import { useI18n } from '../../../core/i18n'
-import HeroLayout from '../../../core/layout/HeroLayout'
+import AuthLayout from '../../../core/layout/AuthLayout'
 import Banner from '../../../core/ui/Banner'
 import Button, { buttonClass } from '../../../core/ui/Button'
 import FormField from '../../../core/ui/FormField'
@@ -44,14 +44,14 @@ export default function ResetPasswordPage() {
 
   if (done) {
     return (
-      <HeroLayout narrow title={t('auth.changedTitle')} subtitle={t('auth.changedSubtitle')}>
+      <AuthLayout title={t('auth.changedTitle')} subtitle={t('auth.changedSubtitle')}>
         <Link to="/login" className={buttonClass('primary', 'w-full')}>{t('auth.signIn')}</Link>
-      </HeroLayout>
+      </AuthLayout>
     )
   }
 
   return (
-    <HeroLayout narrow title={t('auth.resetTitle')} subtitle={t('auth.resetSubtitle')}>
+    <AuthLayout title={t('auth.resetTitle')} subtitle={t('auth.resetSubtitle')}>
       {linkError ? (
         <div className="space-y-4">
           <Banner>{t(linkError)}</Banner>
@@ -69,6 +69,6 @@ export default function ResetPasswordPage() {
           <Button type="submit" loading={busy} className="w-full">{t('auth.saveNewPassword')}</Button>
         </form>
       )}
-    </HeroLayout>
+    </AuthLayout>
   )
 }

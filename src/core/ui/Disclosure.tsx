@@ -5,12 +5,12 @@ type Props = { icon: IconName; title: string; hint?: string; children: React.Rea
 
 export default function Disclosure({ icon, title, hint, children }: Props) {
   return (
-    <details className="group rounded-card bg-card">
-      <summary className="flex min-h-16 cursor-pointer list-none items-center gap-4 rounded-card px-5 py-3 [&::-webkit-details-marker]:hidden">
+    <details className="group rounded-md border bg-card">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-md px-5 py-3 [&::-webkit-details-marker]:hidden">
         <Icon name={icon} className="text-muted-foreground" />
         <span className="min-w-0 flex-1">
-          <span className="block font-medium">{title}</span>
-          {hint && <span className="block text-muted-foreground">{hint}</span>}
+          <span className="block font-display font-bold">{title}</span>
+          {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}
         </span>
         <Icon name="chevronDown" className="transition group-open:rotate-180" />
       </summary>

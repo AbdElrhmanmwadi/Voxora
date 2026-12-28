@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { errorMessage } from '../../../core/api/errors'
 import { useI18n } from '../../../core/i18n'
-import HeroLayout from '../../../core/layout/HeroLayout'
+import AuthLayout from '../../../core/layout/AuthLayout'
 import Banner from '../../../core/ui/Banner'
 import Button, { buttonClass } from '../../../core/ui/Button'
 import FormField from '../../../core/ui/FormField'
@@ -41,15 +41,15 @@ export default function RegisterPage() {
 
   if (done) {
     return (
-      <HeroLayout narrow title={t('auth.checkEmailTitle')} subtitle={t('auth.checkEmailSubtitle')}>
+      <AuthLayout title={t('auth.checkEmailTitle')} subtitle={t('auth.checkEmailSubtitle')}>
         <p className="mb-6">{t('auth.checkEmailBody', { email })}</p>
         <Link to="/login" className={buttonClass('primary', 'w-full')}>{t('auth.backToSignIn')}</Link>
-      </HeroLayout>
+      </AuthLayout>
     )
   }
 
   return (
-    <HeroLayout narrow title={t('auth.registerTitle')} subtitle={t('auth.registerSubtitle')}>
+    <AuthLayout title={t('auth.registerTitle')} subtitle={t('auth.registerSubtitle')}>
       <form onSubmit={submit} className="space-y-4">
         <FormField label={t('auth.email')}>
           {(field) => <Input {...field} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />}
@@ -64,8 +64,8 @@ export default function RegisterPage() {
         <Button type="submit" loading={busy} className="w-full">{t('auth.createAccount')}</Button>
       </form>
       <p className="mt-6 text-center">
-        <Link to="/login" className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline">{t('auth.haveAccount')}</Link>
+        <Link to="/login" className="inline-flex min-h-11 items-center font-medium text-primary-text underline-offset-4 hover:underline">{t('auth.haveAccount')}</Link>
       </p>
-    </HeroLayout>
+    </AuthLayout>
   )
 }

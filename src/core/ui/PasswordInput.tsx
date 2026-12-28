@@ -13,7 +13,7 @@ export default function PasswordInput(props: Omit<React.InputHTMLAttributes<HTML
         icon={visible ? 'eyeOff' : 'eye'}
         label={t(visible ? 'auth.hidePassword' : 'auth.showPassword')}
         onClick={() => setVisible((value) => !value)}
-        className="absolute end-1 top-1/2 -translate-y-1/2 text-muted-foreground"
+        className="absolute end-0.5 top-1/2 -translate-y-1/2 text-muted-foreground"
       />
     </div>
   )

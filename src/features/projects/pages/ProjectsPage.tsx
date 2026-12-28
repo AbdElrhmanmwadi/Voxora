@@ -2,8 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { errorMessage } from '../../../core/api/errors'
 import { useI18n } from '../../../core/i18n'
-import HeroLayout from '../../../core/layout/HeroLayout'
-import Avatar from '../../../core/ui/Avatar'
+import { Page } from '../../../core/layout/AppLayout'
 import Banner from '../../../core/ui/Banner'
 import Button from '../../../core/ui/Button'
 import ConfirmDialog from '../../../core/ui/ConfirmDialog'
@@ -47,40 +46,40 @@ export default function ProjectsPage() {
   const formatDate = (iso: string) => new Date(iso).toLocaleDateString(language === 'ar' ? 'ar-EG-u-nu-latn' : 'en', { day: 'numeric', month: 'long', year: 'numeric' })
 
   return (
-    <HeroLayout
-      title={t('projects.headline')}
-      actions={<IconButton icon="hash" label={t('projects.openByNumber')} onClick={() => setOpen({ kind: 'number' })} />}
-      hero={
-        <Button variant="accent" icon="plus" loading={creating} onClick={handleCreate} className="mt-6 w-full sm:w-auto sm:min-w-56">
-          {t(creating ? 'projects.creating' : 'projects.new')}
-        </Button>
+    <Page
+      kicker={t('nav.workspace')}
+      title={t('projects.title')}
+      description={t('projects.description')}
+      actions={
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <Button icon="plus" loading={creating} onClick={handleCreate}>{t(creating ? 'projects.creating' : 'projects.new')}</Button>
+          <Button variant="outline" onClick={() => setOpen({ kind: 'number' })}>{t('projects.openByNumber')}</Button>
+        </div>
       }
     >
-      <h2 className="mb-2 text-xl font-semibold">{t('projects.title')}</h2>
-      {createError && <Banner className="mb-3">{t(createError)}</Banner>}
+      {createError && <Banner>{t(createError)}</Banner>}
       {error && (
-        <Banner className="mb-3" action={<Button variant="ghost" onClick={load}>{t('common.retry')}</Button>}>{t(error)}</Banner>
+        <Banner action={<Button variant="ghost" onClick={load}>{t('common.retry')}</Button>}>{t(error)}</Banner>
       )}
       {loading && !loaded && (
-        <div className="space-y-4 py-3">
+        <div className="space-y-3">
           <span className="sr-only" role="status">{t('common.loading')}</span>
           {[0, 1, 2].map((row) => <Skeleton key={row} className="h-14" />)}
         </div>
       )}
       {loaded && projects.length === 0 && (
-        <EmptyState icon="folder" title={t('projects.empty')} description={t('projects.emptyHint')} />
+        <div className="rounded-md border border-dashed border-input bg-card">
+          <EmptyState icon="folder" title={t('projects.empty')} description={t('projects.emptyHint')} />
+        </div>
       )}
-      <ul className="divide-y">
+      <ul className={projects.length ? 'divide-y rounded-md border bg-card' : undefined}>
         {projects.map(({ id, createdAt }) => (
-          <li key={id} className="relative flex items-center gap-1 py-3">
+          <li key={id} className="relative flex items-center gap-1 px-5 py-3.5 transition-colors hover:bg-muted/50">
             {/* The link covers the row; the buttons sit above it. */}
-            <Link to={`/projects/${id}`} className="flex min-w-0 flex-1 items-center gap-4 rounded-control after:absolute after:inset-0">
-              <Avatar icon="folder" seed={Number(id)} />
-              <span className="min-w-0">
-                <span className="block truncate text-lg font-medium"><bdi>{nameOf(id)}</bdi></span>
-                <span className="block text-muted-foreground">
-                  {[names[id] && t('projects.number', { id }), createdAt && t('projects.created', { date: formatDate(createdAt) })].filter(Boolean).join(' · ')}
-                </span>
+            <Link to={`/projects/${id}`} className="min-w-0 flex-1 rounded-md after:absolute after:inset-0">
+              <span className="block truncate font-semibold"><bdi>{nameOf(id)}</bdi></span>
+              <span className="block text-xs leading-5 text-muted-foreground">
+                {[names[id] && t('projects.number', { id }), createdAt && t('projects.created', { date: formatDate(createdAt) })].filter(Boolean).join(' · ')}
               </span>
             </Link>
             <IconButton icon="pencil" label={t('projects.renameOf', { name: nameOf(id) })} onClick={() => setOpen({ kind: 'rename', id })} className="relative text-muted-foreground" />
@@ -121,7 +120,7 @@ export default function ProjectsPage() {
           onClose={close}
         />
       )}
-    </HeroLayout>
+    </Page>
   )
 }
 

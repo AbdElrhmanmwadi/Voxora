@@ -5,7 +5,7 @@ import { ApiClientError, errorMessage } from '../../../core/api/errors'
 import { useAuth } from '../../../core/auth/AuthContext'
 import { GOOGLE_CLIENT_ID } from '../../../core/config/features'
 import { useI18n } from '../../../core/i18n'
-import HeroLayout from '../../../core/layout/HeroLayout'
+import AuthLayout from '../../../core/layout/AuthLayout'
 import Banner from '../../../core/ui/Banner'
 import Button from '../../../core/ui/Button'
 import FormField from '../../../core/ui/FormField'
@@ -53,7 +53,7 @@ export default function LoginPage() {
   }
 
   return (
-    <HeroLayout narrow title={t('auth.loginTitle')} subtitle={t('auth.loginSubtitle')}>
+    <AuthLayout title={t('auth.loginTitle')} subtitle={t('auth.loginSubtitle')}>
       <form
         className="space-y-4"
         onSubmit={(event: React.FormEvent) => {
@@ -67,7 +67,7 @@ export default function LoginPage() {
         <FormField label={t('auth.password')}>
           {(field) => <PasswordInput {...field} autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />}
         </FormField>
-        <Link to="/auth/forgot-password" className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline">
+        <Link to="/auth/forgot-password" className="inline-flex min-h-11 items-center font-medium text-primary-text underline-offset-4 hover:underline">
           {t('auth.forgot')}
         </Link>
         {error && <Banner>{t(error)}</Banner>}
@@ -82,7 +82,7 @@ export default function LoginPage() {
               credential ? void run(() => loginWithGoogle(credential), googleError) : setError('auth.googleFailed')
             }
             onError={() => setError('auth.googleFailed')}
-            shape="pill"
+            shape="rectangular"
             size="large"
             width="320"
           />
@@ -90,8 +90,8 @@ export default function LoginPage() {
       )}
 
       <p className="mt-6 text-center">
-        <Link to="/register" className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline">{t('auth.noAccount')}</Link>
+        <Link to="/register" className="inline-flex min-h-11 items-center font-medium text-primary-text underline-offset-4 hover:underline">{t('auth.noAccount')}</Link>
       </p>
-    </HeroLayout>
+    </AuthLayout>
   )
 }

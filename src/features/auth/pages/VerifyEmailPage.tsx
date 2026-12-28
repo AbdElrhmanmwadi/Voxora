@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ApiClientError, errorMessage } from '../../../core/api/errors'
 import { useI18n } from '../../../core/i18n'
-import HeroLayout from '../../../core/layout/HeroLayout'
+import AuthLayout from '../../../core/layout/AuthLayout'
 import Banner from '../../../core/ui/Banner'
 import { buttonClass } from '../../../core/ui/Button'
 import Spinner from '../../../core/ui/Spinner'
@@ -26,13 +26,13 @@ export default function VerifyEmailPage() {
   }, [token])
 
   return (
-    <HeroLayout narrow title={t(state === 'done' ? 'auth.verifiedTitle' : 'auth.verifyTitle')}>
+    <AuthLayout title={t(state === 'done' ? 'auth.verifiedTitle' : 'auth.verifyTitle')}>
       <div className="space-y-6">
         {state === 'loading' && <p role="status" className="flex items-center gap-3"><Spinner />{t('auth.verifying')}</p>}
         {state === 'done' && <Banner tone="success">{t('auth.verifiedBody')}</Banner>}
         {typeof state === 'object' && <Banner>{t(state.error)}</Banner>}
         {state !== 'loading' && <Link to="/login" className={buttonClass('primary', 'w-full')}>{t('auth.backToSignIn')}</Link>}
       </div>
-    </HeroLayout>
+    </AuthLayout>
   )
 }

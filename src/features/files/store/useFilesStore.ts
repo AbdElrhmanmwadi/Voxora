@@ -36,7 +36,6 @@ interface FilesState {
   load: (projectId: string) => Promise<void>
   upload: (projectId: string, file: File) => Promise<void>
   prepare: (projectId: string, options: api.ProcessOptions) => Promise<void>
-  dismissJob: () => void
 }
 
 export const DEFAULT_CHUNK_SIZE = 500
@@ -105,8 +104,7 @@ export const useFilesStore = create<FilesState>((set, get) => {
       run(
         { projectId, name: options.fileId ? api.displayName(options.fileId) : null, stage: 'processing' },
         () => prepareAndIndex(projectId, options)
-      ),
-    dismissJob: () => set({ job: null })
+      )
   }
 })
 

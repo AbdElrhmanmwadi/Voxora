@@ -27,13 +27,13 @@ export default function Dialog({ title, onClose, className, children }: Props) {
       }}
       onMouseDown={(event) => event.target === ref.current && onClose()}
       className={cn(
-        'm-auto w-[calc(100%-2rem)] max-w-md rounded-card bg-background p-0 text-foreground backdrop:bg-black/50',
+        'm-auto w-[calc(100%-2rem)] max-w-md rounded-lg border bg-background p-0 text-foreground backdrop:bg-black/50',
         className
       )}
     >
       <div className="p-6">
         <div className="mb-4 flex items-start justify-between gap-3">
-          <h2 id={id} className="text-xl font-semibold">{title}</h2>
+          <h2 id={id} className="font-display text-lg font-bold">{title}</h2>
           <IconButton icon="close" label={t('common.close')} onClick={onClose} className="-me-2 -mt-1.5" />
         </div>
         {children}

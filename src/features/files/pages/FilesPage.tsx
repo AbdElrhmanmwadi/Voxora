@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { useProject } from '../../../core/hooks/useProject'
 import { useI18n } from '../../../core/i18n'
-import { ProjectPage } from '../../../core/layout/ProjectLayout'
-import Avatar from '../../../core/ui/Avatar'
+import { Page } from '../../../core/layout/AppLayout'
 import Banner from '../../../core/ui/Banner'
 import Button from '../../../core/ui/Button'
+import EmptyState from '../../../core/ui/EmptyState'
 import Disclosure from '../../../core/ui/Disclosure'
 import FormField from '../../../core/ui/FormField'
 import IconButton from '../../../core/ui/IconButton'
@@ -12,21 +12,14 @@ import Input from '../../../core/ui/Input'
 import Section from '../../../core/ui/Section'
 import Select from '../../../core/ui/Select'
 import Skeleton from '../../../core/ui/Skeleton'
-import { ACCEPTED_FILE_TYPES, displayName, fileExtension, type ProjectFile } from '../api/filesApi'
+import { ACCEPTED_FILE_TYPES, displayName, type ProjectFile } from '../api/filesApi'
+import FileList from '../components/FileList'
 import { DEFAULT_CHUNK_SIZE, DEFAULT_OVERLAP, isRunning, useFilesStore, type FileJob, type Stage } from '../store/useFilesStore'
 
 const STAGES: Stage[] = ['uploading', 'processing', 'indexing']
-// Same order as the mobile app, so a file type has one colour in both.
-const COLOR_ORDER = ['txt', 'md', 'pdf', 'docx', 'csv', 'html']
-
-function fileSize(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`
-  return bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`
-}
-
 export default function FilesPage() {
   const { projectId } = useProject()
-  const { files, loading, error, job, log, load, upload, prepare, dismissJob } = useFilesStore()
+  const { files, loading, error, job, log, load, upload, prepare } = useFilesStore()
   const { t, language } = useI18n()
   const input = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
@@ -41,92 +34,89 @@ export default function FilesPage() {
   const add = (file?: File) => file && !busy && void upload(projectId, file)
 
   return (
-    <ProjectPage title={t('nav.files')}>
-      <Section title={t('files.add')} hint={t('files.addHint')}>
-        {ownJob && <JobCard job={ownJob} />}
-        {ownJob?.error && <Banner className="mt-3">{t(ownJob.error)}</Banner>}
-        {ownJob?.stage === 'done' && <Banner tone="success" className="mt-3">{t('files.ready')}</Banner>}
-        {busy && !ownJob && <Banner tone="warning">{t('files.busyElsewhere')}</Banner>}
-        {!busy && (
-          <div
-            onDragOver={(event) => {
-              event.preventDefault()
-              setDragging(true)
-            }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={(event) => {
-              event.preventDefault()
-              setDragging(false)
-              add(event.dataTransfer.files[0])
-            }}
-            className={`rounded-card border-2 border-dashed p-6 text-center ${ownJob ? 'mt-4' : ''} ${dragging ? 'border-primary bg-muted' : 'border-outline'}`}
-          >
-            <Button icon="upload" onClick={() => input.current?.click()}>{t(ownJob ? 'files.addAnother' : 'files.choose')}</Button>
-            <p className="mt-3 text-muted-foreground">{t('files.types')}</p>
-            <input
-              ref={input}
-              type="file"
-              className="hidden"
-              accept={ACCEPTED_FILE_TYPES.map((type) => `.${type}`).join(',')}
-              onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
-                add(event.target.files?.[0])
-                event.target.value = '' // choosing the same file again must work
-              }}
-            />
-          </div>
-        )}
-      </Section>
-
-      <Section
-        plain
-        title={t('files.list')}
-        action={<IconButton icon="refresh" label={t('common.refresh')} disabled={loading} onClick={() => load(projectId)} />}
-      >
-        {error && <Banner action={<Button variant="ghost" onClick={() => load(projectId)}>{t('common.retry')}</Button>}>{t(error)}</Banner>}
-        {loading && !files.length && <div className="space-y-4"><Skeleton className="h-14" /><Skeleton className="h-14" /></div>}
-        {!loading && !error && !files.length && !(busy && ownJob) && <p className="text-muted-foreground">{t('files.empty')}</p>}
-        <ul className="divide-y">
-          {files.map((file) => (
-            <li key={file.file_id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-              <Avatar icon="file" seed={COLOR_ORDER.indexOf(fileExtension(file.file_id))} />
-              <div className="min-w-0 flex-1 basis-40">
-                <p className="break-words text-lg font-medium"><bdi>{displayName(file.file_id)}</bdi></p>
-                <p className="text-muted-foreground">
-                  <bdi>{fileSize(file.file_size)}</bdi> · {file.processed ? t('files.sections', { count: file.chunk_count ?? 0 }) : t('files.notReady')}
-                </p>
+    <Page kicker={t('nav.library')} title={t('nav.files')} description={t('files.addHint')}>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="min-w-0 space-y-6">
+          <Section title={t('files.add')}>
+            {ownJob && <JobCard job={ownJob} />}
+            {ownJob?.error && <Banner className="mt-3">{t(ownJob.error)}</Banner>}
+            {ownJob?.stage === 'done' && <Banner tone="success" className="mt-3">{t('files.ready')}</Banner>}
+            {busy && !ownJob && <Banner tone="warning">{t('files.busyElsewhere')}</Banner>}
+            {!busy && (
+              <div
+                onDragOver={(event) => {
+                  event.preventDefault()
+                  setDragging(true)
+                }}
+                onDragLeave={() => setDragging(false)}
+                onDrop={(event) => {
+                  event.preventDefault()
+                  setDragging(false)
+                  add(event.dataTransfer.files[0])
+                }}
+                className={`rounded-md border border-dashed p-6 text-center ${ownJob ? 'mt-4' : ''} ${dragging ? 'border-primary bg-primary/5' : 'border-input'}`}
+              >
+                <Button icon="upload" onClick={() => input.current?.click()}>{t(ownJob ? 'files.addAnother' : 'files.choose')}</Button>
+                <p className="mt-3 text-muted-foreground">{t('files.types')}</p>
+                <input
+                  ref={input}
+                  type="file"
+                  className="hidden"
+                  accept={ACCEPTED_FILE_TYPES.map((type) => `.${type}`).join(',')}
+                  onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
+                    add(event.target.files?.[0])
+                    event.target.value = '' // choosing the same file again must work
+                  }}
+                />
               </div>
-              {!file.processed && (
-                <Button variant="outline" disabled={busy} className="ms-16 sm:ms-0" onClick={() => prepare(projectId, { fileId: file.file_id, chunkSize: DEFAULT_CHUNK_SIZE, overlapSize: DEFAULT_OVERLAP })}>
-                  {t('files.prepare')}
-                </Button>
-              )}
-            </li>
-          ))}
-        </ul>
-      </Section>
+            )}
+          </Section>
 
-      {files.length > 0 && (
-        <Disclosure icon="settings" title={t('files.advanced')} hint={t('files.advancedHint')}>
-          <Advanced files={files} busy={busy} onRun={(options) => prepare(projectId, options)} />
-        </Disclosure>
-      )}
+          <Section
+            title={t('files.list')}
+            action={<IconButton icon="refresh" label={t('common.refresh')} disabled={loading} onClick={() => load(projectId)} className="-my-2 -me-2" />}
+          >
+            {error && <Banner action={<Button variant="ghost" onClick={() => load(projectId)}>{t('common.retry')}</Button>}>{t(error)}</Banner>}
+            {loading && !files.length && <Skeleton className="h-28" />}
+            {!loading && !error && !files.length && !(busy && ownJob) && <EmptyState icon="folder" description={t('files.empty')} />}
+            {files.length > 0 && (
+              <FileList
+                files={files}
+                action={(file) =>
+                  !file.processed && (
+                    <Button variant="outline" disabled={busy} onClick={() => prepare(projectId, { fileId: file.file_id, chunkSize: DEFAULT_CHUNK_SIZE, overlapSize: DEFAULT_OVERLAP })}>
+                      {t('files.prepare')}
+                    </Button>
+                  )
+                }
+              />
+            )}
+          </Section>
 
-      {ownLog.length > 0 && (
-        <Disclosure icon="history" title={t('files.activity')}>
-          <ul className="space-y-2">
-            {ownLog.map((entry) => (
-              <li key={entry.id} className="flex gap-3">
-                <time className="shrink-0 text-muted-foreground">
-                  {new Date(entry.at).toLocaleTimeString(language === 'ar' ? 'ar-u-nu-latn' : 'en', { timeStyle: 'short' })}
-                </time>
-                <span className="min-w-0 break-words">{t(entry.key, entry.params)}</span>
-              </li>
-            ))}
-          </ul>
-          {!busy && ownJob && <Button variant="ghost" className="mt-2" onClick={dismissJob}>{t('files.hideResult')}</Button>}
-        </Disclosure>
-      )}
-    </ProjectPage>
+          {files.length > 0 && (
+            <Disclosure icon="settings" title={t('files.advanced')} hint={t('files.advancedHint')}>
+              <Advanced files={files} busy={busy} onRun={(options) => prepare(projectId, options)} />
+            </Disclosure>
+          )}
+        </div>
+        <Section title={t('files.activity')} className="self-start">
+          {ownLog.length ? (
+            <ul className="max-h-80 space-y-2 overflow-y-auto rounded-md border bg-muted/40 p-3 text-xs leading-5 text-muted-foreground">
+              {ownLog.map((entry) => (
+                <li key={entry.id} className="flex gap-3">
+                  <time className="shrink-0">
+                    {new Date(entry.at).toLocaleTimeString(language === 'ar' ? 'ar-u-nu-latn' : 'en', { timeStyle: 'short' })}
+                  </time>
+                  <span className="min-w-0 break-words text-foreground">{t(entry.key, entry.params)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-muted-foreground">{t('files.noActivity')}</p>
+          )}
+        </Section>
+      </div>
+    </Page>
   )
 }
 
@@ -142,21 +132,21 @@ function JobCard({ job }: { job: FileJob }) {
     job.sections !== null && t('files.sections', { count: job.sections })
   ]
   return (
-    <div className="rounded-card bg-bubble p-5 text-field-foreground">
-      <p className="break-words text-lg font-semibold"><bdi>{job.name ?? t('files.all')}</bdi></p>
+    <div className="rounded-md border border-primary/25 bg-primary/5 p-4">
+      <p className="break-words font-display font-bold"><bdi>{job.name ?? t('files.all')}</bdi></p>
       <div aria-hidden="true" className="my-3 flex gap-1.5">
         {STAGES.map((stage, index) => (
-          <span key={stage} className="h-2 flex-1 overflow-hidden rounded-full bg-white/25">
+          <span key={stage} className="h-1.5 flex-1 overflow-hidden rounded-full bg-primary/15">
             {index <= current && (index < current || !job.error) && (
               <span
-                className={`block h-full rounded-full bg-lime transition-[width] ${index === current && stage !== 'uploading' ? 'animate-pulse' : ''}`}
+                className={`block h-full rounded-full bg-primary transition-[width] ${index === current && stage !== 'uploading' ? 'animate-pulse' : ''}`}
                 style={{ width: index === current && stage === 'uploading' ? `${job.percent}%` : '100%' }}
               />
             )}
           </span>
         ))}
       </div>
-      <p role="status" className="text-field-muted">{status.filter(Boolean).join(' · ')}</p>
+      <p role="status" className="text-muted-foreground">{status.filter(Boolean).join(' · ')}</p>
     </div>
   )
 }

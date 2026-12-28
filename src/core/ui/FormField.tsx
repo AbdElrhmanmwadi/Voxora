@@ -18,10 +18,10 @@ export default function FormField({ label, hint, error, className, children }: P
   const note = error ? t(error) : hint
   return (
     <div className={className}>
-      <label htmlFor={id} className="mb-1.5 block font-medium">{label}</label>
+      <label htmlFor={id} className="mb-1.5 block font-display font-semibold">{label}</label>
       {children({ id, 'aria-invalid': error ? true : undefined, 'aria-describedby': note ? `${id}-note` : undefined })}
       {note && (
-        <p id={`${id}-note`} className={`mt-1.5 text-sm ${error ? 'text-danger' : 'text-muted-foreground'}`}>{note}</p>
+        <p id={`${id}-note`} className={`mt-1.5 text-xs leading-5 ${error ? 'text-danger' : 'text-muted-foreground'}`}>{note}</p>
       )}
     </div>
   )

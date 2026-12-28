@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useProject } from '../../../core/hooks/useProject'
 import { useI18n } from '../../../core/i18n'
-import { ProjectPage } from '../../../core/layout/ProjectLayout'
+import { Page } from '../../../core/layout/AppLayout'
 import Answer from '../../../core/ui/Answer'
 import Banner from '../../../core/ui/Banner'
 import Button from '../../../core/ui/Button'
@@ -40,19 +40,19 @@ export default function VoicePage() {
   const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 
   return (
-    <ProjectPage title={t('nav.voice')}>
-      <Section title={t('voice.title')} hint={t('voice.hint')}>
+    <Page kicker={t('nav.workspace')} title={t('nav.voice')} description={t('voice.hint')}>
+      <Section title={t('voice.title')}>
         <div className="flex flex-col items-center gap-4 py-4 text-center">
           <button
             type="button"
             onClick={toggle}
             disabled={streaming}
             aria-label={t(recording ? 'voice.stopRecording' : 'voice.record')}
-            className={`flex h-28 w-28 items-center justify-center rounded-full transition disabled:opacity-60 ${recording ? 'animate-pulse bg-danger text-background' : 'bg-lime text-lime-foreground hover:brightness-95'}`}
+            className={`flex h-24 w-24 items-center justify-center rounded-full transition disabled:opacity-60 ${recording ? 'animate-pulse bg-danger text-background' : 'bg-primary text-primary-foreground hover:bg-primary/90'}`}
           >
-            {streaming ? <Spinner className="h-10 w-10" /> : <Icon name={recording ? 'stop' : 'mic'} className="h-12 w-12" />}
+            {streaming ? <Spinner className="h-8 w-8" /> : <Icon name={recording ? 'stop' : 'mic'} className="h-9 w-9" />}
           </button>
-          <p role="status" className="text-lg font-medium">
+          <p role="status" className="font-medium">
             {recording ? t('voice.recording') : streaming ? t(transcript ? 'voice.answering' : 'voice.transcribing') : t('voice.tap')}
           </p>
           {recording && <p className="text-muted-foreground">{clock}</p>}
@@ -72,11 +72,11 @@ export default function VoicePage() {
         <section aria-label={t('ask.answer')} className="space-y-4">
           {transcript && (
             <div className="flex justify-end">
-              <p dir="auto" className="max-w-[85%] break-words rounded-card rounded-ee-md bg-bubble px-5 py-3 text-field-foreground">{transcript}</p>
+              <p dir="auto" className="max-w-[85%] break-words rounded-md bg-primary px-4 py-2.5 text-primary-foreground">{transcript}</p>
             </div>
           )}
           {answer && (
-            <div className="rounded-card rounded-es-md bg-card px-5 py-4">
+            <div className="rounded-md border bg-card px-4 py-3">
               <Answer text={answer} />
               {clips.length > 0 && !streaming && (
                 <Button variant="outline" icon={playing ? 'stop' : 'play'} className="mt-3" onClick={playing ? stop : replay}>
@@ -87,6 +87,6 @@ export default function VoicePage() {
           )}
         </section>
       )}
-    </ProjectPage>
+    </Page>
   )
 }
