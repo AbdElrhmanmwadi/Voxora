@@ -1,26 +1,17 @@
 import React from 'react'
-import { cn } from '../utils/cn'
+import Icon, { type IconName } from './Icon'
 
-type Props = {
-  title: string
-  description?: React.ReactNode
-  action?: React.ReactNode
-  icon?: React.ReactNode
-  className?: string
-}
+type Props = { icon: IconName; title: string; description?: string; action?: React.ReactNode }
 
-export default function EmptyState({ title, description, action, icon, className }: Props) {
+export default function EmptyState({ icon, title, description, action }: Props) {
   return (
-    <div
-      className={cn(
-        'flex flex-col items-center gap-3 rounded-md border border-dashed border-border/80 bg-muted/20 p-8 text-center',
-        className
-      )}
-    >
-      {icon && <div className="text-muted-foreground">{icon}</div>}
-      <p className="text-sm font-semibold text-foreground font-display">{title}</p>
-      {description && <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">{description}</p>}
-      {action && <div className="mt-2">{action}</div>}
+    <div className="mx-auto flex max-w-md flex-col items-center px-4 py-10 text-center">
+      <span className="flex h-20 w-20 items-center justify-center rounded-full bg-lime text-lime-foreground">
+        <Icon name={icon} className="h-9 w-9" />
+      </span>
+      <h2 className="mt-5 text-xl font-semibold">{title}</h2>
+      {description && <p className="mt-2 text-muted-foreground">{description}</p>}
+      {action && <div className="mt-5">{action}</div>}
     </div>
   )
 }

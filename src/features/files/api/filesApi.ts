@@ -1,50 +1,60 @@
 import axiosClient from '../../../core/api/axiosClient'
-import type { UploadResponse, ProcessResponse, IndexPushResponse, FileListResponse } from '../../../types/api.types'
+import { ApiClientError } from '../../../core/api/errors'
 
-const MAX_UPLOAD_BYTES = 25 * 1024 * 1024
-const ACCEPTED_FILE_TYPES = new Set(['txt', 'md', 'pdf', 'docx', 'csv', 'html'])
-
-export function validateUploadFile(file: File): string | null {
-  const extension = file.name.split('.').pop()?.toLowerCase()
-  if (!extension || !ACCEPTED_FILE_TYPES.has(extension)) return 'This file type is not supported. Choose TXT, MD, PDF, DOCX, CSV, or HTML.'
-  if (file.size > MAX_UPLOAD_BYTES) return 'The uploaded file exceeds the allowed size (25 MB).'
-  return null
+export interface ProjectFile {
+  /** The stored name, e.g. `x1y2z3_report.pdf`. Every endpoint expects this. */
+  file_id: string
+  file_size: number
+  chunk_count?: number
+  /** Split into passages, so it can be made searchable. */
+  processed?: boolean
+  file_created_at?: string | null
 }
 
-export async function listFiles(projectId: string): Promise<FileListResponse> {
-  const res = await axiosClient.get(`/api/v1/data/files/${projectId}`)
-  return res.data as FileListResponse
+export interface ProcessOptions {
+  /** Omit to prepare every file in the project. */
+  fileId?: string
+  chunkSize: number
+  overlapSize: number
+  /** Drops the whole project's passages first, not only this file's. */
+  reset?: boolean
 }
 
-export async function uploadFile(
-  projectId: string,
-  file: File,
-  onProgress?: (percent: number) => void
-): Promise<UploadResponse> {
-  const validationError = validateUploadFile(file)
-  if (validationError) throw new Error(validationError)
-  const fd = new FormData()
-  fd.append('file', file)
-  const res = await axiosClient.post(`/api/v1/data/upload/${projectId}`, fd, {
+export const ACCEPTED_FILE_TYPES = ['pdf', 'docx', 'txt', 'md', 'csv', 'html']
+
+export const fileExtension = (name: string) => name.split('.').pop()?.toLowerCase() ?? ''
+
+/** The name the file had before the server put its random prefix on it. */
+export const displayName = (fileId: string) => fileId.replace(/^[a-z0-9]{12}_(?=.)/, '')
+
+export async function listFiles(projectId: string): Promise<ProjectFile[]> {
+  const { data } = await axiosClient.get<{ files: ProjectFile[] }>(`/api/v1/data/files/${projectId}`)
+  return data.files
+}
+
+export async function uploadFile(projectId: string, file: File, onProgress: (percent: number) => void) {
+  // The size limit is the server's setting, so only the server checks it.
+  if (!ACCEPTED_FILE_TYPES.includes(fileExtension(file.name))) throw new ApiClientError('errors.fileType')
+  const form = new FormData()
+  form.append('file', file)
+  const { data } = await axiosClient.post<{ file_id: string }>(`/api/v1/data/upload/${projectId}`, form, {
     headers: { 'Content-Type': 'multipart/form-data' },
-    onUploadProgress: (event) => {
-      if (onProgress && event.total) onProgress(Math.round((event.loaded / event.total) * 100))
-    }
+    onUploadProgress: ({ loaded, total }) => total && onProgress(Math.round((loaded / total) * 100))
   })
-  return res.data as UploadResponse
+  return data.file_id
 }
 
-export async function processFile(projectId: string, payload: { file_id: string; chunk_size?: number; overlap_size?: number; do_reset?: boolean }): Promise<ProcessResponse> {
-  const res = await axiosClient.post(`/api/v1/data/process/${projectId}`, { ...payload, do_reset: payload.do_reset ? 1 : 0 })
-  return res.data as ProcessResponse
+export async function processFiles(projectId: string, options: ProcessOptions): Promise<number> {
+  const { data } = await axiosClient.post<{ inserted_chunks: number }>(`/api/v1/data/process/${projectId}`, {
+    file_id: options.fileId ?? null,
+    chunk_size: options.chunkSize,
+    overlap_size: options.overlapSize,
+    do_reset: options.reset ? 1 : 0
+  })
+  if (!data.inserted_chunks) throw new ApiClientError('errors.noText')
+  return data.inserted_chunks
 }
 
-export async function pushIndex(projectId: string, do_reset = false): Promise<IndexPushResponse> {
-  const res = await axiosClient.post(`/api/v1/nlp/index/push/${projectId}`, { do_reset: do_reset ? 1 : 0 })
-  return res.data as IndexPushResponse
-}
-
-export async function getIndexInfo(projectId: string) {
-  const res = await axiosClient.get(`/api/v1/nlp/index/info/${projectId}`)
-  return res.data
+export async function pushIndex(projectId: string, reset = false): Promise<void> {
+  await axiosClient.post(`/api/v1/nlp/index/push/${projectId}`, { do_reset: reset ? 1 : 0 })
 }

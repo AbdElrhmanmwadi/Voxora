@@ -1,84 +1,81 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
-function describeMicError(e: unknown): string {
-  if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
-    return 'Recording is not available. Use a modern browser over HTTPS (or localhost).'
+function microphoneError(error: unknown): string {
+  switch (error instanceof DOMException ? error.name : '') {
+    case 'NotAllowedError':
+    case 'SecurityError':
+      return 'errors.micBlocked'
+    case 'NotFoundError':
+    case 'OverconstrainedError':
+      return 'errors.micMissing'
+    case 'NotReadableError':
+      return 'errors.micBusy'
+    default:
+      return 'errors.micGeneric'
   }
-  if (e instanceof DOMException) {
-    switch (e.name) {
-      case 'NotAllowedError':
-      case 'SecurityError':
-        return 'Microphone access was blocked. Allow microphone permission in your browser settings, then try again.'
-      case 'NotFoundError':
-      case 'OverconstrainedError':
-        return 'No microphone was found. Connect a microphone and try again.'
-      case 'NotReadableError':
-        return 'The microphone is in use by another app. Close it and try again.'
-    }
-  }
-  return 'Could not start recording. Check your microphone and try again.'
 }
 
+const release = (stream: MediaStream) => stream.getTracks().forEach((track) => track.stop())
+
 export default function useAudioRecorder() {
-  const mediaRef = useRef<MediaRecorder | null>(null)
-  const streamRef = useRef<MediaStream | null>(null)
-  const chunksRef = useRef<Blob[]>([])
+  const recorder = useRef<MediaRecorder | null>(null)
+  const mounted = useRef(true)
   const [recording, setRecording] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [seconds, setSeconds] = useState(0)
 
-  function releaseStream() {
-    streamRef.current?.getTracks().forEach((track) => track.stop())
-    streamRef.current = null
-  }
-
-  // Returns true if recording actually started; on failure sets `error` and
-  // returns false so callers can avoid acting on a recording that never began.
-  async function start(): Promise<boolean> {
-    if (mediaRef.current?.state === 'recording') return true
-    setError(null)
-    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
-      setError(describeMicError(undefined))
-      return false
-    }
+  /** Returns a message key if recording could not start. */
+  const start = useCallback(async (): Promise<string | null> => {
+    if (recorder.current) return null
+    // Browsers hide the microphone on pages that are not HTTPS or localhost.
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return 'errors.micUnavailable'
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-      streamRef.current = stream
-      const mr = new MediaRecorder(stream)
-      mediaRef.current = mr
-      chunksRef.current = []
-      mr.ondataavailable = (e) => chunksRef.current.push(e.data)
-      mr.start()
+      // The page may have been left while the permission question was open.
+      if (!mounted.current || recorder.current) {
+        release(stream)
+        return null
+      }
+      recorder.current = new MediaRecorder(stream)
+      recorder.current.start()
+      setSeconds(0)
       setRecording(true)
-      return true
-    } catch (e) {
-      releaseStream()
-      setError(describeMicError(e))
-      return false
-    }
-  }
-
-  function stop(): Promise<Blob> {
-    return new Promise((resolve) => {
-      const mr = mediaRef.current
-      if (!mr || mr.state === 'inactive') {
-        releaseStream()
-        return resolve(new Blob())
-      }
-      mr.onstop = () => {
-        releaseStream()
-        resolve(new Blob(chunksRef.current, { type: 'audio/webm' }))
-      }
-      mr.stop()
-      setRecording(false)
-    })
-  }
-
-  useEffect(() => {
-    return () => {
-      if (mediaRef.current && mediaRef.current.state !== 'inactive') mediaRef.current.stop()
-      streamRef.current?.getTracks().forEach((track) => track.stop())
+      return null
+    } catch (error) {
+      return microphoneError(error)
     }
   }, [])
 
-  return { start, stop, recording, error }
+  const stop = useCallback((): Promise<Blob> => {
+    const active = recorder.current
+    recorder.current = null
+    setRecording(false)
+    if (!active) return Promise.resolve(new Blob())
+    return new Promise((resolve) => {
+      const chunks: Blob[] = []
+      active.ondataavailable = (event) => chunks.push(event.data)
+      active.onstop = () => {
+        release(active.stream)
+        // Chrome records WebM and Safari MP4: keep the type it really has.
+        resolve(new Blob(chunks, { type: active.mimeType || 'audio/webm' }))
+      }
+      active.stop()
+    })
+  }, [])
+
+  useEffect(() => {
+    if (!recording) return
+    const timer = setInterval(() => setSeconds((value) => value + 1), 1000)
+    return () => clearInterval(timer)
+  }, [recording])
+
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      if (recorder.current) release(recorder.current.stream)
+      recorder.current = null
+    }
+  }, [])
+
+  return { start, stop, recording, seconds }
 }

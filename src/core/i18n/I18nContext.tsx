@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react'
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, ReactNode } from 'react'
 import en from '../../i18n/en.json'
 import ar from '../../i18n/ar.json'
 
@@ -11,10 +11,28 @@ type Translations = {
 
 const translations: Translations = { en, ar }
 
+export type TranslationParams = Record<string, string | number>
+
+/** Unknown keys come back unchanged, so text from the server passes through. */
+export function translate(language: Language, key: string, params?: TranslationParams): string {
+  let value: unknown = translations[language]
+  for (const part of key.split('.')) {
+    if (!value || typeof value !== 'object' || !(part in value)) return key
+    value = (value as Record<string, unknown>)[part]
+  }
+  // Counted texts hold one form per plural category.
+  if (value && typeof value === 'object' && 'other' in value && params?.count !== undefined) {
+    const forms = value as Record<string, string>
+    value = forms[new Intl.PluralRules(language).select(Number(params.count))] ?? forms.other
+  }
+  if (typeof value !== 'string') return key
+  return value.replace(/\{(\w+)\}/g, (match, name) => String(params?.[name] ?? match))
+}
+
 interface I18nContextType {
   language: Language
   setLanguage: (lang: Language) => void
-  t: (key: string, params?: Record<string, string | number>) => string
+  t: (key: string, params?: TranslationParams) => string
   dir: 'ltr' | 'rtl'
 }
 
@@ -25,7 +43,7 @@ const STORAGE_KEY = 'voxora-language'
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>(() => {
     const stored = localStorage.getItem(STORAGE_KEY) as Language | null
-    return stored && (stored === 'en' || stored === 'ar') ? stored : 'en'
+    return stored && (stored === 'en' || stored === 'ar') ? stored : navigator.language.startsWith('ar') ? 'ar' : 'en'
   })
 
   const dir = language === 'ar' ? 'rtl' : 'ltr'
@@ -35,41 +53,19 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     document.documentElement.dir = dir
   }, [language, dir])
 
-  const setLanguage = (lang: Language) => {
+  const setLanguage = useCallback((lang: Language) => {
     setLanguageState(lang)
     localStorage.setItem(STORAGE_KEY, lang)
-  }
+  }, [])
 
-  const t = (key: string, params?: Record<string, string | number>): string => {
-    const keys = key.split('.')
-    let value: any = translations[language]
-    
-    for (const k of keys) {
-      if (value && typeof value === 'object' && k in value) {
-        value = value[k]
-      } else {
-        return key
-      }
-    }
-
-    if (typeof value !== 'string') {
-      return key
-    }
-
-    if (params) {
-      return Object.entries(params).reduce((str, [paramKey, paramValue]) => {
-        return str.replace(new RegExp(`\\{${paramKey}\\}`, 'g'), String(paramValue))
-      }, value)
-    }
-
-    return value
-  }
-
-  return (
-    <I18nContext.Provider value={{ language, setLanguage, t, dir }}>
-      {children}
-    </I18nContext.Provider>
+  const t = useCallback(
+    (key: string, params?: TranslationParams) => translate(language, key, params),
+    [language]
   )
+
+  const value = useMemo(() => ({ language, setLanguage, t, dir } as const), [language, setLanguage, t, dir])
+
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>
 }
 
 export function useI18n() {

@@ -2,130 +2,87 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Same values as the Voxora mobile app (lib/core/theme). */
 @layer base {
 	:root {
-		--background: 40 20% 98%;
-		--foreground: 20 14% 10%;
-		--card: 40 16% 99%;
-		--card-foreground: 20 14% 10%;
-		--popover: 40 16% 99%;
-		--popover-foreground: 20 14% 10%;
-		--border: 30 10% 90%;
-		--input: 30 10% 90%;
-		--primary: 16 80% 44%;
-		--primary-foreground: 40 20% 98%;
-		--secondary: 30 12% 95%;
-		--secondary-foreground: 20 14% 10%;
-		--muted: 30 10% 95%;
-		--muted-foreground: 20 8% 46%;
-		--accent: 30 12% 95%;
-		--accent-foreground: 20 14% 10%;
-		--destructive: 0 72% 51%;
-		--destructive-foreground: 40 20% 98%;
-		--ring: 16 80% 44%;
-		--radius: 0.375rem;
+		--field: 175 83% 14%;
+		--bubble: 175 83% 14%;
+		--background: 0 0% 100%;
+		--foreground: 172 33% 9%;
+		--card: 156 20% 95%;
+		--muted: 158 16% 90%;
+		--muted-foreground: 171 11% 34%;
+		--border: 160 16% 89%;
+		--outline: 169 8% 52%;
+		--primary: 175 83% 14%;
+		--primary-foreground: 0 0% 100%;
+		--success: 155 75% 22%;
+		--success-soft: 148 41% 92%;
+		--warning: 34 100% 23%;
+		--warning-soft: 40 100% 90%;
+		--danger: 4 74% 40%;
+		--danger-soft: 6 85% 95%;
+		color-scheme: light;
 	}
 
 	.dark {
-		--background: 20 14% 6%;
-		--foreground: 40 20% 96%;
-		--card: 20 14% 8%;
-		--card-foreground: 40 20% 96%;
-		--popover: 20 14% 8%;
-		--popover-foreground: 40 20% 96%;
-		--border: 20 10% 16%;
-		--input: 20 10% 16%;
-		--primary: 16 80% 50%;
-		--primary-foreground: 20 14% 6%;
-		--secondary: 20 10% 14%;
-		--secondary-foreground: 40 20% 96%;
-		--muted: 20 10% 14%;
-		--muted-foreground: 20 8% 56%;
-		--accent: 20 10% 14%;
-		--accent-foreground: 40 20% 96%;
-		--destructive: 0 62% 50%;
-		--destructive-foreground: 40 20% 96%;
-		--ring: 16 80% 50%;
+		--field: 174 78% 11%;
+		--bubble: 173 63% 19%;
+		--background: 173 24% 7%;
+		--foreground: 167 24% 93%;
+		--card: 171 21% 12%;
+		--muted: 169 17% 18%;
+		--muted-foreground: 168 12% 68%;
+		--border: 169 17% 18%;
+		--outline: 170 9% 49%;
+		--primary: 72 85% 68%;
+		--primary-foreground: 172 45% 13%;
+		--success: 151 58% 68%;
+		--success-soft: 160 40% 14%;
+		--warning: 37 100% 75%;
+		--warning-soft: 37 50% 14%;
+		--danger: 6 100% 80%;
+		--danger-soft: 4 40% 16%;
+		color-scheme: dark;
 	}
 
-	*, *::before, *::after { @apply border-border; box-sizing: border-box; }
+	* { @apply border-border; }
 
-	html, body, #root { height: 100%; }
+	html, body, #root { min-height: 100%; }
 
-	body {
-		@apply bg-background text-foreground antialiased;
-		font-family: 'Manrope', 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif;
-		font-feature-settings: "cv02", "cv03", "cv04", "cv05";
-		letter-spacing: -0.011em;
-	}
-
-	[dir="rtl"] body {
-		letter-spacing: 0;
-	}
+	body { @apply bg-field font-sans leading-relaxed text-foreground antialiased; }
 
 	button, input, textarea, select { font: inherit; }
 
-	::selection {
-		background: hsl(var(--primary) / 0.15);
+	:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 2px; }
+
+	.on-field :focus-visible { outline-color: #D8F36A; }
+
+	::selection { background: #D8F36A; color: #12302C; }
+
+	@media (prefers-reduced-motion: reduce) {
+		*, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 	}
 }
 
 @layer components {
-	.page-container { @apply mx-auto w-full max-w-6xl animate-fade-in space-y-8; }
-	.page-header { @apply flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between; }
-	.page-kicker {
-		@apply text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground;
-		font-family: 'Space Grotesk', 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif;
+	.control {
+		@apply min-h-12 w-full rounded-control border border-outline bg-background px-4 py-2.5 text-base text-foreground placeholder:text-muted-foreground disabled:opacity-60;
 	}
-	.page-title {
-		@apply text-3xl font-bold tracking-tight text-foreground sm:text-4xl;
-		font-family: 'Space Grotesk', 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif;
-		letter-spacing: -0.03em;
-	}
-	[dir="rtl"] .page-title {
-		letter-spacing: 0;
-	}
-	.page-description { @apply max-w-2xl text-sm leading-6 text-muted-foreground; }
-	.field-label {
-		@apply text-sm font-semibold text-foreground;
-		font-family: 'Space Grotesk', 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif;
-		letter-spacing: -0.01em;
-	}
-	[dir="rtl"] .field-label {
-		letter-spacing: 0;
-	}
-	.field-hint { @apply text-xs leading-5 text-muted-foreground; }
-	.log-panel { @apply max-h-64 space-y-2 overflow-y-auto rounded-md border bg-muted/40 p-3 font-mono text-xs leading-5 text-muted-foreground; }
+	.control:focus { @apply border-primary; outline: 2px solid hsl(var(--primary)); outline-offset: -1px; }
+	.control[aria-invalid='true'] { @apply border-danger; }
 
-	.section-divider {
-		@apply border-t border-border;
-	}
-
-	.surface {
-		@apply rounded-md border bg-card;
-	}
-
-	.surface-raised {
-		@apply rounded-md border bg-card shadow-sm;
-	}
-}
-
-@layer utilities {
-	.font-display {
-		font-family: 'Space Grotesk', 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif;
-		letter-spacing: -0.03em;
-	}
-
-	[dir="rtl"] .font-display {
-		letter-spacing: 0;
-	}
-
-	.text-balance {
-		text-wrap: balance;
-	}
-
-	.logical-ms { margin-inline-start: var(--tw-ms, 0); }
-	.logical-me { margin-inline-end: var(--tw-me, 0); }
-	.logical-ps { padding-inline-start: var(--tw-ps, 0); }
-	.logical-pe { padding-inline-end: var(--tw-pe, 0); }
+	/* Markdown answers: the reset above removes list marks and headings. */
+	.answer > * + * { @apply mt-3; }
+	.answer ul { @apply list-disc ps-6; }
+	.answer ol { @apply list-decimal ps-6; }
+	.answer li + li { @apply mt-1; }
+	.answer :is(h1, h2, h3, h4) { @apply text-lg font-semibold; }
+	.answer a { @apply underline underline-offset-4; }
+	.answer code { @apply rounded bg-muted px-1.5 py-0.5 font-mono text-sm; }
+	.answer pre { @apply overflow-x-auto rounded-control bg-muted p-4; }
+	.answer pre code { @apply bg-transparent p-0; }
+	.answer blockquote { @apply border-s-4 ps-4 text-muted-foreground; }
+	.answer table { @apply block overflow-x-auto; }
+	.answer :is(th, td) { @apply border px-3 py-1.5 text-start; }
 }

@@ -1,93 +1,95 @@
 import { create } from 'zustand'
+import { ApiClientError, errorMessage } from '../../../core/api/errors'
+import { onSignOut } from '../../../core/auth/authStorage'
 import * as api from '../api/translationApi'
-import { useFilesStore } from '../../files/store/useFilesStore'
-import { extractError } from '../../../core/api/apiException'
 
-const jobStorageKey = (projectId: string) => `rag:translationJob:${projectId}`
+const storageKey = (projectId: string) => `rag:translationJob:${projectId}`
 
-export function persistTranslationJob(projectId: string, jobId: string, status: string) {
+function remember(projectId: string, jobId: string | null) {
   try {
-    sessionStorage.setItem(jobStorageKey(projectId), JSON.stringify({ jobId, status, savedAt: Date.now() }))
+    if (jobId) sessionStorage.setItem(storageKey(projectId), JSON.stringify({ jobId }))
+    else sessionStorage.removeItem(storageKey(projectId))
   } catch {
-    // ignore
+    // Storage is blocked: the job lasts until the page closes.
   }
 }
 
-export function readPersistedJob(projectId: string): { jobId: string; status: string } | null {
+function recall(projectId: string): string | null {
   try {
-    const raw = sessionStorage.getItem(jobStorageKey(projectId))
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as { jobId?: string; status?: string }
-    if (!parsed.jobId) return null
-    return { jobId: parsed.jobId, status: parsed.status ?? 'processing' }
+    const saved = JSON.parse(sessionStorage.getItem(storageKey(projectId)) ?? 'null')
+    return saved?.jobId ? String(saved.jobId) : null
   } catch {
     return null
   }
 }
 
+export const isActive = (job: api.TranslationJob | null) => job?.status === 'pending' || job?.status === 'processing'
+
 interface TranslationState {
-  jobId: string | null
-  status: string | null
-  resultFileId?: string | null
-  jobErrorMessage: string | null
+  projectId: string | null
+  job: api.TranslationJob | null
+  busy: boolean
   error: string | null
-  creating: boolean
-  checking: boolean
-  createJob: (projectId: string, fileId: string, source: string, target: string) => Promise<void>
-  checkStatus: (jobId: string, options?: { silent?: boolean }) => Promise<void>
-  restoreJob: (projectId: string) => void
+  /** Shows this project's last translation, and never another project's. */
+  open: (projectId: string) => Promise<void>
+  start: (projectId: string, fileId: string, source: string, target: string) => Promise<void>
+  find: (projectId: string, jobId: string) => Promise<void>
+  refresh: () => Promise<void>
+  dismiss: () => void
 }
 
-export const useTranslationStore = create<TranslationState>((set, get) => ({
-  jobId: null,
-  status: null,
-  resultFileId: null,
-  jobErrorMessage: null,
-  error: null,
-  creating: false,
-  checking: false,
-  createJob: async (projectId, fileId, source, target) => {
-    set({ creating: true, error: null, jobErrorMessage: null })
+const empty = { projectId: null, job: null, busy: false, error: null }
+
+export const useTranslationStore = create<TranslationState>((set, get) => {
+  async function run(projectId: string, work: () => Promise<api.TranslationJob>) {
+    set({ projectId, busy: true, error: null })
     try {
-      const coercedFileIdInput = String(fileId)
-      // Map to backend-expected identifier (asset name) when available
-      const filesState = useFilesStore.getState()
-      const matchedFile = filesState.files.find((f) => f.file_id === coercedFileIdInput || f.file_name === coercedFileIdInput)
-      if (!matchedFile) {
-        set({ error: `File ID not found for project ${projectId}: ${coercedFileIdInput}` })
-        return
-      }
-      const outboundFileId = matchedFile.file_name ?? coercedFileIdInput
-      const res = await api.createTranslation(projectId, String(outboundFileId), source, target)
-      const createdJobId = String(res.job_id)
-      set({ jobId: createdJobId, status: res.status, resultFileId: res.asset_id ?? null })
-      persistTranslationJob(projectId, createdJobId, res.status)
-    } catch (e) {
-      set({ error: extractError(e as unknown) })
+      const job = await work()
+      remember(projectId, job.id)
+      if (get().projectId === projectId) set({ job })
+    } catch (error) {
+      if (get().projectId === projectId) set({ error: errorMessage(error) })
     } finally {
-      set({ creating: false })
+      if (get().projectId === projectId) set({ busy: false })
     }
-  },
-  checkStatus: async (jobId, options) => {
-    const silent = options?.silent ?? false
-    if (!silent) set({ checking: true, error: null })
-    try {
-      const res = await api.getTranslationStatus(jobId)
-      set({
-        status: res.job.status,
-        resultFileId: res.job.result_file_id ?? res.job.asset_id ?? null,
-        jobErrorMessage: res.job.error_message ?? null
-      })
-    } catch (e) {
-      if (!silent) set({ error: extractError(e as unknown) })
-    } finally {
-      if (!silent) set({ checking: false })
-    }
-  },
-  restoreJob: (projectId) => {
-    const saved = readPersistedJob(projectId)
-    if (!saved) return
-    set({ jobId: saved.jobId, status: saved.status })
-    void get().checkStatus(saved.jobId, { silent: true })
   }
-}))
+
+  return {
+    ...empty,
+    open: async (projectId) => {
+      if (get().projectId === projectId) return
+      set({ ...empty, projectId })
+      const saved = recall(projectId)
+      if (!saved) return
+      try {
+        const job = await api.getTranslation(saved)
+        if (get().projectId === projectId && !get().job) set({ job })
+      } catch (error) {
+        if (error instanceof ApiClientError && error.status === 404) remember(projectId, null)
+      }
+    },
+    start: (projectId, fileId, source, target) =>
+      run(projectId, () => api.createTranslation(projectId, fileId, source, target)),
+    find: (projectId, jobId) => run(projectId, () => api.getTranslation(jobId)),
+    refresh: async () => {
+      const { job, projectId } = get()
+      if (!job || !projectId) return
+      try {
+        const next = await api.getTranslation(job.id)
+        if (get().job?.id === job.id) set({ job: next, error: null })
+      } catch (error) {
+        if (get().job?.id !== job.id) return
+        set({ error: errorMessage(error) })
+        // Gone for good: stop asking about it. Anything else may pass.
+        if (error instanceof ApiClientError && error.status === 404) get().dismiss()
+      }
+    },
+    dismiss: () => {
+      const { projectId } = get()
+      if (projectId) remember(projectId, null)
+      set({ job: null })
+    }
+  }
+})
+
+onSignOut(() => useTranslationStore.setState(empty))

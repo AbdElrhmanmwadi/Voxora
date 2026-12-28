@@ -1,44 +1,32 @@
 import { create } from 'zustand'
 
-export type ToastVariant = 'success' | 'error' | 'info'
-
-export interface ToastItem {
+interface Toast {
   id: number
-  variant: ToastVariant
-  title: string
-  description?: string
+  variant: 'success' | 'error'
+  /** Translation key or ready text. */
+  text: string
 }
 
 interface ToastState {
-  toasts: ToastItem[]
-  push: (toast: Omit<ToastItem, 'id'>) => void
+  toasts: Toast[]
   dismiss: (id: number) => void
 }
 
-// Module-level counter so non-React callers (stores, api layers) can raise
-// toasts without needing a hook or a render context.
-let counter = 0
-
-const AUTO_DISMISS_MS = 4500
+const AUTO_DISMISS_MS = 5000
+let count = 0
 
 export const useToastStore = create<ToastState>((set) => ({
   toasts: [],
-  push: (toast) => {
-    const id = (counter += 1)
-    set((state) => ({ toasts: [...state.toasts, { ...toast, id }] }))
-    setTimeout(() => {
-      set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) }))
-    }, AUTO_DISMISS_MS)
-  },
-  dismiss: (id) => set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) }))
+  dismiss: (id) => set((state) => ({ toasts: state.toasts.filter((toast) => toast.id !== id) }))
 }))
 
-// Imperative helper usable anywhere — components, zustand stores, api callbacks.
+function push(variant: Toast['variant'], text: string) {
+  const id = (count += 1)
+  useToastStore.setState((state) => ({ toasts: [...state.toasts, { id, variant, text }] }))
+  setTimeout(() => useToastStore.getState().dismiss(id), AUTO_DISMISS_MS)
+}
+
 export const toast = {
-  success: (title: string, description?: string) =>
-    useToastStore.getState().push({ variant: 'success', title, description }),
-  error: (title: string, description?: string) =>
-    useToastStore.getState().push({ variant: 'error', title, description }),
-  info: (title: string, description?: string) =>
-    useToastStore.getState().push({ variant: 'info', title, description })
+  success: (text: string) => push('success', text),
+  error: (text: string) => push('error', text)
 }

@@ -48,9 +48,21 @@ export function setTokens(accessToken: string, refreshToken: string) {
   emitTokenChange()
 }
 
+const signOutHandlers: (() => void)[] = []
+
+/** For module-level stores: forget one account's data before the next signs in. */
+export function onSignOut(handler: () => void) {
+  signOutHandlers.push(handler)
+}
+
+export function notifySignedOut() {
+  signOutHandlers.forEach((handler) => handler())
+}
+
 export function clearTokens() {
   localStorage.removeItem(ACCESS_TOKEN_KEY)
   localStorage.removeItem(REFRESH_TOKEN_KEY)
   localStorage.removeItem(AUTH_USER_KEY)
+  notifySignedOut()
   emitTokenChange()
 }
