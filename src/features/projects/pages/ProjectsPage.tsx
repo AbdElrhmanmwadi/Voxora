@@ -44,7 +44,7 @@ export default function ProjectsPage() {
     }
   }
 
-  const formatDate = (iso: string) => new Date(iso).toLocaleDateString(language === 'ar' ? 'ar-u-nu-latn' : 'en', { dateStyle: 'medium' })
+  const formatDate = (iso: string) => new Date(iso).toLocaleDateString(language === 'ar' ? 'ar-EG-u-nu-latn' : 'en', { day: 'numeric', month: 'long', year: 'numeric' })
 
   return (
     <HeroLayout
