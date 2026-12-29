@@ -1,66 +1,37 @@
-import React, { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import Button from '../../../core/ui/Button'
-import LoadingSpinner from '../../../core/components/LoadingSpinner'
-import StatusBadge from '../../../core/components/StatusBadge'
-import AuthLayout from '../../../core/layout/AuthLayout'
+import { ApiClientError, errorMessage } from '../../../core/api/errors'
 import { useI18n } from '../../../core/i18n'
+import AuthLayout from '../../../core/layout/AuthLayout'
+import Banner from '../../../core/ui/Banner'
+import { buttonClass } from '../../../core/ui/Button'
+import Spinner from '../../../core/ui/Spinner'
 import { verifyEmailRequest } from '../api/authApi'
 
 export default function VerifyEmailPage() {
-  const [searchParams] = useSearchParams()
-  const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading')
-  const [message, setMessage] = useState('')
-  const token = searchParams.get('token')
+  const token = useSearchParams()[0].get('token')
+  const [state, setState] = useState<'loading' | 'done' | { error: string }>(token ? 'loading' : { error: 'auth.verifyInvalid' })
+  // The link works once, so the page must never send it twice.
+  const sent = useRef(false)
   const { t } = useI18n()
 
   useEffect(() => {
-    let active = true
-
-    async function verify() {
-      if (!token) {
-        setStatus('error')
-        setMessage(t('auth.verifyEmail.title'))
-        return
-      }
-
-      try {
-        const response = await verifyEmailRequest(token)
-        if (!active) return
-        setStatus('success')
-        setMessage(response.message || t('auth.verifyEmail.title'))
-      } catch (err) {
-        if (!active) return
-        setStatus('error')
-        setMessage(err instanceof Error ? err.message : t('auth.verifyEmail.title'))
-      }
-    }
-
-    setMessage(t('auth.verifyEmail.verifying'))
-    verify()
-
-    return () => {
-      active = false
-    }
-  }, [token, t])
+    if (!token || sent.current) return
+    sent.current = true
+    verifyEmailRequest(token).then(
+      () => setState('done'),
+      (error) =>
+        setState({ error: error instanceof ApiClientError && error.status === 401 ? 'auth.verifyInvalid' : errorMessage(error) })
+    )
+  }, [token])
 
   return (
-    <AuthLayout>
-      <div className="text-center">
-        <div className="mb-4 flex justify-center">
-          <StatusBadge status={status} />
-        </div>
-        <h2 className="text-2xl font-bold tracking-tight font-display">{t('auth.verifyEmail.title')}</h2>
-        <p className="mt-1.5 text-sm text-muted-foreground">{message}</p>
-      </div>
-      <div className="mt-8 text-center">
-        {status === 'loading' && <LoadingSpinner />}
-        {status === 'success' && (
-          <Button onClick={() => window.location.assign('/login')} className="w-full">{t('auth.verifyEmail.goToLogin')}</Button>
-        )}
-        {status === 'error' && (
-          <Link to="/login" className="text-sm font-semibold underline-offset-4 hover:underline">{t('auth.verifyEmail.backToLogin')}</Link>
-        )}
+    <AuthLayout title={t(state === 'done' ? 'auth.verifiedTitle' : 'auth.verifyTitle')}>
+      <div className="space-y-6">
+        {state === 'loading' && <p role="status" className="flex items-center gap-3"><Spinner />{t('auth.verifying')}</p>}
+        {state === 'done' && <Banner tone="success">{t('auth.verifiedBody')}</Banner>}
+        {typeof state === 'object' && <Banner>{t(state.error)}</Banner>}
+        {state !== 'loading' && <Link to="/login" className={buttonClass('primary', 'w-full')}>{t('auth.backToSignIn')}</Link>}
       </div>
     </AuthLayout>
   )

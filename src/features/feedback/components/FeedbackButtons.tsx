@@ -1,129 +1,49 @@
-import React, { useState } from 'react'
-import { submitFeedback, type FeedbackRating } from '../api/feedbackApi'
-import { extractError } from '../../../core/api/apiException'
-import { toast } from '../../../core/ui/toast'
+import { useState } from 'react'
+import { errorMessage } from '../../../core/api/errors'
 import { useI18n } from '../../../core/i18n'
-import { cn } from '../../../core/utils/cn'
+import Banner from '../../../core/ui/Banner'
+import Button from '../../../core/ui/Button'
+import IconButton from '../../../core/ui/IconButton'
+import Textarea from '../../../core/ui/Textarea'
+import { submitFeedback, type FeedbackRating } from '../api/feedbackApi'
 
-interface FeedbackButtonsProps {
-  projectId: string
-  question: string
-  answer: string
-  sessionId?: number | string | null
-  className?: string
-}
+type Props = { projectId: string; question: string; answer: string; sessionId?: number | null }
 
-export default function FeedbackButtons({
-  projectId,
-  question,
-  answer,
-  sessionId = null,
-  className,
-}: FeedbackButtonsProps) {
-  const [rating, setRating] = useState<FeedbackRating | null>(null)
-  const [done, setDone] = useState(false)
-  const [sending, setSending] = useState(false)
-  const [showComment, setShowComment] = useState(false)
+/** Rates one answer. Give it a `key` that changes with the answer. */
+export default function FeedbackButtons({ projectId, question, answer, sessionId }: Props) {
+  const [state, setState] = useState<'idle' | 'commenting' | 'sending' | 'sent'>('idle')
   const [comment, setComment] = useState('')
+  const [error, setError] = useState<string | null>(null)
   const { t } = useI18n()
 
-  const canSubmit = Boolean(projectId && question.trim() && answer.trim())
-  if (!canSubmit) return null
-
-  async function send(value: FeedbackRating, note: string | null) {
-    if (sending || done) return
-    setSending(true)
-    setRating(value)
+  async function send(rating: FeedbackRating) {
+    setState('sending')
+    setError(null)
     try {
-      await submitFeedback(projectId, { question, answer, rating: value, sessionId, comment: note })
-      setDone(true)
-      setShowComment(false)
-      toast.success(t('feedback.thanks'))
-    } catch (e) {
-      toast.error(t('feedback.failed'), extractError(e))
-      setRating(null)
-      if (value === -1) setShowComment(false)
-    } finally {
-      setSending(false)
+      await submitFeedback(projectId, { question, answer, rating, sessionId, comment: comment.trim() })
+      setState('sent')
+    } catch (cause) {
+      setError(errorMessage(cause))
+      setState(rating === -1 ? 'commenting' : 'idle')
     }
   }
 
-  const thumb = (value: FeedbackRating, labelKey: string, glyph: string, onClick: () => void) => {
-    const isSelected = rating === value
-    const isLoading = sending && rating === value
-
-    return (
-      <button
-        type="button"
-        onClick={onClick}
-        disabled={done || sending}
-        aria-pressed={isSelected}
-        aria-label={t(labelKey)}
-        title={t(labelKey)}
-        className={cn(
-          'relative rounded-md px-2 py-1 text-sm transition-all duration-150 hover:bg-muted disabled:cursor-default',
-          isSelected
-            ? 'bg-primary/15 text-primary ring-1 ring-primary/30'
-            : 'text-muted-foreground hover:text-foreground disabled:opacity-50'
-        )}
-      >
-        <span className={isLoading ? 'opacity-0' : 'opacity-100'}>{glyph}</span>
-        {isLoading && (
-          <span className="absolute inset-0 flex items-center justify-center">
-            <span className="animate-pulse text-primary">&#10003;</span>
-          </span>
-        )}
-      </button>
-    )
-  }
+  if (state === 'sent') return <p role="status" className="flex min-h-11 items-center text-muted-foreground">{t('feedback.thanks')}</p>
 
   return (
-    <div className={cn('mt-2', className)}>
-      <div className="flex items-center gap-2">
-        {thumb(1, 'feedback.helpful', '+1', () => void send(1, null))}
-        {thumb(-1, 'feedback.notHelpful', '-1', () => {
-          setRating(-1)
-          setShowComment(true)
-        })}
-        {done && (
-          <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
-            <span>&#10003;</span> {t('feedback.sent')}
-          </span>
-        )}
+    <div>
+      <div className="flex min-h-11 items-center gap-1 text-muted-foreground">
+        <span className="me-1">{t('feedback.prompt')}</span>
+        <IconButton icon="thumbUp" label={t('feedback.helpful')} disabled={state === 'sending'} onClick={() => send(1)} />
+        <IconButton icon="thumbDown" label={t('feedback.notHelpful')} disabled={state === 'sending'} aria-expanded={state === 'commenting'} onClick={() => setState('commenting')} />
       </div>
-
-      {showComment && !done && (
-        <div className="mt-2 space-y-2">
-          <textarea
-            value={comment}
-            onChange={(e) => setComment(e.target.value)}
-            placeholder={t('feedback.commentPlaceholder')}
-            rows={2}
-            dir="auto"
-            className="w-full rounded-md border bg-background p-2 text-sm outline-none focus:ring-2 focus:ring-ring"
-          />
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => void send(-1, comment.trim() || null)}
-              disabled={sending}
-              className="relative rounded-md bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground transition-all hover:bg-primary/90 disabled:opacity-60"
-            >
-              <span className={sending ? 'opacity-0' : 'opacity-100'}>{t('feedback.sendFeedback')}</span>
-              {sending && <span className="absolute inset-0 flex items-center justify-center">{t('feedback.sending')}</span>}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setShowComment(false)
-                setComment('')
-                setRating(null)
-              }}
-              disabled={sending}
-              className="text-xs font-medium text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
-            >
-              {t('feedback.cancel')}
-            </button>
+      {error && <Banner className="my-2">{t(error)}</Banner>}
+      {state === 'commenting' && (
+        <div className="mt-2 space-y-3">
+          <Textarea autoFocus aria-label={t('feedback.comment')} placeholder={t('feedback.comment')} maxLength={2000} value={comment} onChange={(e) => setComment(e.target.value)} />
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => send(-1)}>{t('feedback.send')}</Button>
+            <Button variant="ghost" onClick={() => setState('idle')}>{t('common.cancel')}</Button>
           </div>
         </div>
       )}

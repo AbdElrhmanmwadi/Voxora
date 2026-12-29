@@ -5,6 +5,7 @@ import {
   getAccessToken,
   getRefreshToken,
   getStoredUser,
+  notifySignedOut,
   setStoredUser,
   setTokens,
   type StoredAuthUser
@@ -12,9 +13,7 @@ import {
 import {
   googleLoginRequest,
   loginRequest,
-  logoutRequest,
-  registerRequest,
-  type RegisterPayload
+  logoutRequest
 } from '../../features/auth/api/authApi'
 
 type AuthContextValue = {
@@ -24,7 +23,6 @@ type AuthContextValue = {
   isAuthenticated: boolean
   login: (email: string, password: string) => Promise<void>
   loginWithGoogle: (idToken: string) => Promise<void>
-  register: (payload: RegisterPayload) => Promise<void>
   logout: () => Promise<void>
 }
 
@@ -91,7 +89,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [storedUser, setStoredUserState] = useState<AuthUser | null>(() => getStoredUser())
 
   useEffect(() => {
-    function syncTokens() {
+    function syncTokens(event: Event) {
+      // Signed out in another tab.
+      if (event.type === 'storage' && !getAccessToken()) notifySignedOut()
       setAccessToken(getAccessToken())
       setRefreshToken(getRefreshToken())
       setStoredUserState(getStoredUser())
@@ -124,16 +124,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setStoredUserState(getStoredUser())
   }, [])
 
-  const register = useCallback(async (payload: RegisterPayload) => {
-    await registerRequest(payload)
-  }, [])
-
   const logout = useCallback(async () => {
     const token = getRefreshToken()
     clearTokens()
-    setAccessToken(null)
-    setRefreshToken(null)
-    setStoredUserState(null)
 
     if (token) {
       try {
@@ -142,8 +135,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // Local logout must succeed even if the backend session cleanup fails.
       }
     }
-
-    window.location.assign('/login')
   }, [])
 
   const value = useMemo<AuthContextValue>(
@@ -154,10 +145,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isAuthenticated: Boolean(accessToken),
       login,
       loginWithGoogle,
-      register,
       logout
     }),
-    [accessToken, refreshToken, storedUser, login, loginWithGoogle, register, logout]
+    [accessToken, refreshToken, storedUser, login, loginWithGoogle, logout]
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

@@ -9,8 +9,7 @@ import { I18nProvider } from './core/i18n/I18nContext'
 import { ThemeProvider } from './core/i18n/ThemeContext'
 import Toaster from './core/ui/Toaster'
 import { useI18n } from './core/i18n'
-
-const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID ?? ''
+import { GOOGLE_CLIENT_ID } from './core/config/features'
 
 function App() {
   const { language } = useI18n()
@@ -23,8 +22,8 @@ function App() {
     </AuthProvider>
   )
 
-  return googleClientId ? (
-    <GoogleOAuthProvider key={language} clientId={googleClientId} locale={language}>
+  return GOOGLE_CLIENT_ID ? (
+    <GoogleOAuthProvider key={language} clientId={GOOGLE_CLIENT_ID} locale={language}>
       {app}
     </GoogleOAuthProvider>
   ) : (

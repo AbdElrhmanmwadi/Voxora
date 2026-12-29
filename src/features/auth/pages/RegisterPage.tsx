@@ -1,74 +1,70 @@
 import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { errorMessage } from '../../../core/api/errors'
+import { useI18n } from '../../../core/i18n'
+import AuthLayout from '../../../core/layout/AuthLayout'
+import Banner from '../../../core/ui/Banner'
+import Button, { buttonClass } from '../../../core/ui/Button'
+import FormField from '../../../core/ui/FormField'
 import Input from '../../../core/ui/Input'
 import PasswordInput from '../../../core/ui/PasswordInput'
-import Button from '../../../core/ui/Button'
-import LoadingSpinner from '../../../core/components/LoadingSpinner'
-import AuthLayout from '../../../core/layout/AuthLayout'
-import { useAuth } from '../../../core/auth/AuthContext'
-import { useI18n } from '../../../core/i18n'
+import { registerRequest } from '../api/authApi'
+import { PASSWORD, passwordValid } from '../passwordRule'
+
+const USERNAME = /^[A-Za-z0-9_.-]{3,80}$/
 
 export default function RegisterPage() {
   const [email, setEmail] = useState('')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [checked, setChecked] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [success, setSuccess] = useState(false)
-  const [loading, setLoading] = useState(false)
-  const { register } = useAuth()
+  const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState(false)
   const { t } = useI18n()
 
-  async function handleSubmit(event: React.FormEvent) {
+  async function submit(event: React.FormEvent) {
     event.preventDefault()
+    setChecked(true)
     setError(null)
-    setLoading(true)
-
+    if (!USERNAME.test(username.trim()) || !passwordValid(password)) return
+    setBusy(true)
     try {
-      await register({ email, username, password })
-      setSuccess(true)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t('auth.errors.genericRegister'))
+      await registerRequest({ email: email.trim(), username: username.trim(), password })
+      setDone(true)
+    } catch (cause) {
+      setError(errorMessage(cause))
     } finally {
-      setLoading(false)
+      setBusy(false)
     }
   }
 
-  return (
-    <AuthLayout>
-      <div>
-        <h2 className="text-2xl font-bold tracking-tight font-display">{t('auth.register.title')}</h2>
-        <p className="mt-1.5 text-sm text-muted-foreground">{t('auth.register.description')}</p>
-      </div>
+  if (done) {
+    return (
+      <AuthLayout title={t('auth.checkEmailTitle')} subtitle={t('auth.checkEmailSubtitle')}>
+        <p className="mb-6">{t('auth.checkEmailBody', { email })}</p>
+        <Link to="/login" className={buttonClass('primary', 'w-full')}>{t('auth.backToSignIn')}</Link>
+      </AuthLayout>
+    )
+  }
 
-      {success ? (
-        <div className="mt-8 space-y-4">
-          <div className="rounded-md border bg-muted/40 p-4 text-sm leading-relaxed">
-            {t('auth.register.success')}
-          </div>
-          <Button className="w-full" onClick={() => window.location.assign('/login')}>{t('auth.register.goToLogin')}</Button>
-        </div>
-      ) : (
-        <form className="mt-8 space-y-4" onSubmit={handleSubmit}>
-          <div className="space-y-2">
-            <label className="field-label" htmlFor="email">{t('auth.register.email')}</label>
-            <Input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-          </div>
-          <div className="space-y-2">
-            <label className="field-label" htmlFor="username">{t('auth.register.username')}</label>
-            <Input id="username" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} required />
-          </div>
-          <div className="space-y-2">
-            <label className="field-label" htmlFor="password">{t('auth.register.password')}</label>
-            <PasswordInput id="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-          </div>
-          {error && <div className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
-          <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? <><LoadingSpinner size={4} /> {t('auth.register.submitting')}</> : t('auth.register.submit')}
-          </Button>
-        </form>
-      )}
-      <p className="mt-8 text-center text-sm text-muted-foreground">
-        {t('auth.register.hasAccount')} <Link to="/login" className="font-semibold text-foreground underline-offset-4 hover:underline">{t('auth.register.login')}</Link>
+  return (
+    <AuthLayout title={t('auth.registerTitle')} subtitle={t('auth.registerSubtitle')}>
+      <form onSubmit={submit} className="space-y-4">
+        <FormField label={t('auth.email')}>
+          {(field) => <Input {...field} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />}
+        </FormField>
+        <FormField label={t('auth.username')} hint={t('auth.usernameRule')} error={checked && !USERNAME.test(username.trim()) ? 'auth.usernameRule' : null}>
+          {(field) => <Input {...field} autoComplete="username" required value={username} onChange={(e) => setUsername(e.target.value)} />}
+        </FormField>
+        <FormField label={t('auth.password')} hint={t('auth.passwordRule', PASSWORD)} error={checked && !passwordValid(password) ? t('auth.passwordRule', PASSWORD) : null}>
+          {(field) => <PasswordInput {...field} autoComplete="new-password" required value={password} onChange={(e) => setPassword(e.target.value)} />}
+        </FormField>
+        {error && <Banner>{t(error)}</Banner>}
+        <Button type="submit" loading={busy} className="w-full">{t('auth.createAccount')}</Button>
+      </form>
+      <p className="mt-6 text-center">
+        <Link to="/login" className="inline-flex min-h-11 items-center font-medium text-primary-text underline-offset-4 hover:underline">{t('auth.haveAccount')}</Link>
       </p>
     </AuthLayout>
   )

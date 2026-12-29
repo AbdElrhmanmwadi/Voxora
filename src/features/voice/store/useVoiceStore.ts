@@ -1,83 +1,88 @@
 import { create } from 'zustand'
-import * as api from '../api/voiceApi'
-import { createAudioQueue } from '../audioQueue'
-import { mapVoiceError } from '../voiceErrors'
+import { errorMessage } from '../../../core/api/errors'
+import { onSignOut } from '../../../core/auth/authStorage'
+import { askByVoice } from '../api/voiceApi'
+import { createAudioQueue, type AudioClip } from '../audioQueue'
 
 interface VoiceState {
-  transcript: string | null
-  // Answer text, accumulated from streamed deltas (typing effect).
+  projectId: string | null
+  audio: Blob | null
+  transcript: string
   answer: string
+  clips: AudioClip[]
   streaming: boolean
-  // True once a send finished with an error and can be retried with the same audio.
-  failed: boolean
+  playing: boolean
   error: string | null
-  sendAudio: (projectId: string, audio: Blob) => Promise<void>
-  retry: () => Promise<void>
+  send: (projectId: string, audio: Blob) => Promise<void>
+  replay: () => void
+  /** Stops the answer and its sound, and keeps the text that arrived. */
   stop: () => void
   reset: () => void
 }
 
-// Singletons: the sequential spoken-answer player and the in-flight stream.
-const audioQueue = createAudioQueue()
-let abortController: AbortController | null = null
-// Last send, so a failed answer can be retried with the same audio.
-let lastProjectId: string | null = null
-let lastAudio: Blob | null = null
-
-export const useVoiceStore = create<VoiceState>((set, get) => ({
-  transcript: null,
+const empty = {
+  projectId: null,
+  audio: null,
+  transcript: '',
   answer: '',
+  clips: [],
   streaming: false,
-  failed: false,
-  error: null,
-  sendAudio: async (projectId, audio) => {
-    // Cancel anything still running and clear the playback queue.
-    abortController?.abort()
-    audioQueue.stop()
-    lastProjectId = projectId
-    lastAudio = audio
+  playing: false,
+  error: null
+}
 
-    const controller = new AbortController()
-    abortController = controller
-    set({ transcript: null, answer: '', error: null, failed: false, streaming: true })
+let controller: AbortController | null = null
 
-    try {
-      await api.streamVoiceChat(
-        projectId,
-        audio,
-        undefined,
-        {
-          onTranscript: (text) => set({ transcript: text }),
-          onDelta: (text) => set((s) => ({ answer: s.answer + text })),
-          onAudio: (clip) => audioQueue.enqueue(clip),
-          // done.answer is the full text; replacing guards against a dropped delta.
-          onDone: (answer) => set((s) => ({ answer: answer || s.answer, streaming: false })),
-          // Keep whatever text already streamed in; just mark it failed.
-          onError: (detail) => set({ error: detail, failed: true, streaming: false }),
-        },
-        controller.signal
-      )
-    } catch (e) {
-      if (e instanceof DOMException && e.name === 'AbortError') {
-        set({ streaming: false })
-      } else {
-        set({ error: mapVoiceError(e).message, failed: true, streaming: false })
+export const useVoiceStore = create<VoiceState>((set, get) => {
+  const player = createAudioQueue((playing) => set({ playing }))
+
+  return {
+    ...empty,
+    send: async (projectId, audio) => {
+      get().stop()
+      const own = new AbortController()
+      controller = own
+      const ifCurrent = (patch: (state: VoiceState) => Partial<VoiceState>) => {
+        if (controller === own) set(patch)
       }
-    } finally {
-      if (abortController === controller) abortController = null
+      set({ ...empty, projectId, audio, streaming: true })
+      try {
+        await askByVoice(
+          projectId,
+          audio,
+          {
+            onTranscript: (transcript) => ifCurrent(() => ({ transcript })),
+            onDelta: (text) => ifCurrent((state) => ({ answer: state.answer + text })),
+            onDone: (answer) => ifCurrent((state) => ({ answer: answer || state.answer })),
+            onAudio: (clip) => {
+              if (controller !== own) return
+              set((state) => ({ clips: [...state.clips, clip] }))
+              player.enqueue(clip)
+            }
+          },
+          own.signal
+        )
+      } catch (error) {
+        if (!own.signal.aborted) ifCurrent(() => ({ error: errorMessage(error) }))
+      } finally {
+        ifCurrent(() => ({ streaming: false }))
+      }
+    },
+    replay: () => {
+      player.stop()
+      get().clips.forEach(player.enqueue)
+    },
+    stop: () => {
+      controller?.abort()
+      controller = null
+      player.stop()
+      set({ streaming: false })
+    },
+    reset: () => {
+      get().stop()
+      set(empty)
     }
-  },
-  retry: async () => {
-    if (lastProjectId && lastAudio) await get().sendAudio(lastProjectId, lastAudio)
-  },
-  stop: () => {
-    abortController?.abort()
-    audioQueue.stop()
-    set({ streaming: false })
-  },
-  reset: () => {
-    abortController?.abort()
-    audioQueue.stop()
-    set({ transcript: null, answer: '', error: null, failed: false, streaming: false })
-  },
-}))
+  }
+})
+
+onSignOut(() => useVoiceStore.getState().reset())

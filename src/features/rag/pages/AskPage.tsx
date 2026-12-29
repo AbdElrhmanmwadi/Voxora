@@ -1,181 +1,126 @@
-import React, { useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import { useRagStore } from '../store/useRagStore'
-import { useFilesStore } from '../../files/store/useFilesStore'
-import AppCard from '../../../core/components/AppCard'
-import LoadingSpinner from '../../../core/components/LoadingSpinner'
+import React, { useRef, useState } from 'react'
+import { errorMessage } from '../../../core/api/errors'
+import { useProject } from '../../../core/hooks/useProject'
+import { useI18n } from '../../../core/i18n'
+import { Page } from '../../../core/layout/AppLayout'
+import Answer from '../../../core/ui/Answer'
+import Banner from '../../../core/ui/Banner'
 import Button from '../../../core/ui/Button'
-import Input from '../../../core/ui/Input'
-import Textarea from '../../../core/ui/Textarea'
-import Badge from '../../../core/ui/Badge'
-import Skeleton from '../../../core/ui/Skeleton'
 import EmptyState from '../../../core/ui/EmptyState'
+import FormField from '../../../core/ui/FormField'
+import IconButton from '../../../core/ui/IconButton'
+import Input from '../../../core/ui/Input'
+import Section from '../../../core/ui/Section'
+import Textarea from '../../../core/ui/Textarea'
 import { toast } from '../../../core/ui/toast'
 import FeedbackButtons from '../../feedback/components/FeedbackButtons'
 import VoiceRecordButton from '../../voice/components/VoiceRecordButton'
-import { useI18n } from '../../../core/i18n'
-import type { SearchResultItem } from '../../../types/api.types'
-
-function sourceFrom(meta: SearchResultItem['meta_data']) {
-  const get = (key: string) => {
-    const v = meta?.[key]
-    return typeof v === 'string' || typeof v === 'number' ? String(v) : undefined
-  }
-  const file = get('file_name') ?? get('source') ?? get('file_id')
-  const page = get('page') ?? get('page_number')
-  return { file, page }
-}
+import { askQuestion, MAX_SOURCES, searchPassages, type Passage } from '../api/ragApi'
+import { PassageBox } from '../components'
 
 export default function AskPage() {
-  const { projectId } = useParams()
-  const activeProjectId = projectId ?? ''
+  const { projectId } = useProject()
+  return <Ask key={projectId} projectId={projectId} />
+}
+
+function Ask({ projectId }: { projectId: string }) {
   const [text, setText] = useState('')
-  const [limit, setLimit] = useState(5)
-  const { results, answer, askedQuestion, loading, error, search, ask } = useRagStore()
-  const { files, selectedFileIds, isLoadingFiles, loadFiles } = useFilesStore()
+  const [limit, setLimit] = useState('5')
+  const [busy, setBusy] = useState<'ask' | 'search' | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [answer, setAnswer] = useState<{ id: number; question: string; text: string } | null>(null)
+  const [found, setFound] = useState<{ id: number; passages: Passage[] } | null>(null)
+  const count = useRef(0)
   const { t } = useI18n()
+  const sources = Number(limit)
+  const limitValid = Number.isInteger(sources) && sources >= 1 && sources <= MAX_SOURCES
+  const canRun = Boolean(text.trim()) && limitValid && !busy
 
-  const selectedFiles = useMemo(
-    () => files.filter((file) => selectedFileIds.includes(file.file_id)),
-    [files, selectedFileIds]
-  )
-  const canRun = Boolean(activeProjectId && text.trim())
+  async function run(kind: 'ask' | 'search') {
+    if (!canRun) return
+    const question = text.trim()
+    const id = (count.current += 1)
+    setBusy(kind)
+    setError(null)
+    try {
+      if (kind === 'ask') setAnswer({ id, question, text: await askQuestion(projectId, question, sources) })
+      else setFound({ id, passages: await searchPassages(projectId, question, sources) })
+    } catch (cause) {
+      setError(errorMessage(cause))
+    } finally {
+      setBusy(null)
+    }
+  }
 
-  useEffect(() => {
-    if (activeProjectId) void loadFiles(activeProjectId)
-  }, [activeProjectId, loadFiles])
+  function copy(value: string) {
+    navigator.clipboard?.writeText(value).then(
+      () => toast.success('common.copied'),
+      () => toast.error('errors.copy')
+    )
+  }
 
   return (
-    <div className="page-container">
-      <div className="page-header">
-        <div>
-          <p className="page-kicker">{t('ask.page.kicker')}</p>
-          <h1 className="page-title">{t('ask.page.title')}</h1>
-          <p className="page-description">{t('ask.page.description')}</p>
-        </div>
-        <Badge variant="secondary">{t('ask.page.results', { count: results.length })}</Badge>
-      </div>
-
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
-        <div className="space-y-6">
-          <AppCard title={t('ask.question.title')}>
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <label className="field-label" htmlFor="question">{t('ask.question.prompt')}</label>
-                <Textarea id="question" value={text} onChange={(e) => setText(e.target.value)} placeholder={t('ask.question.placeholder')} />
-              </div>
-              <div className="grid gap-4 sm:grid-cols-[140px_minmax(0,1fr)] sm:items-end">
-                <div className="space-y-2">
-                  <label className="field-label" htmlFor="limit">{t('ask.question.resultLimit')}</label>
-                  <Input id="limit" type="number" min={1} value={limit} onChange={(e) => setLimit(Number(e.target.value))} />
-                </div>
-                <div className="flex flex-col gap-3 sm:flex-row">
-                  <VoiceRecordButton
-                    disabled={loading}
-                    onTranscript={(transcript) => {
-                      setText(transcript)
-                      toast.success(t('ask.voice.added'))
-                    }}
-                    onError={(message) => toast.error(message)}
-                  />
-                  <Button onClick={() => search(activeProjectId, text, limit, selectedFileIds)} disabled={loading || !canRun}>
-                    {loading ? <><LoadingSpinner size={4} /> {t('ask.question.searching')}</> : t('ask.question.search')}
-                  </Button>
-                  <Button onClick={() => ask(activeProjectId, text, limit, selectedFileIds)} disabled={loading || !canRun} variant="outline">
-                    {loading ? <><LoadingSpinner size={4} /> {t('ask.question.asking')}</> : t('ask.question.askAI')}
-                  </Button>
-                </div>
+    <Page kicker={t('nav.workspace')} title={t('ask.title')} description={t('ask.askHint')}>
+      {error && <Banner>{t(error)}</Banner>}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <Section title={t('ask.question')} className="self-start">
+          <form
+            className="space-y-4"
+            onSubmit={(event: React.FormEvent) => {
+              event.preventDefault()
+              void run('ask')
+            }}
+          >
+            <div className="relative">
+              <Textarea aria-label={t('ask.question')} value={text} maxLength={8000} onChange={(e) => setText(e.target.value)} className="pb-12" />
+              <div className="absolute bottom-1 end-0.5">
+                <VoiceRecordButton disabled={busy !== null} onText={setText} onError={setError} />
               </div>
             </div>
-          </AppCard>
-
-          <AppCard title={t('ask.results.title')}>
-            <div className="space-y-3">
-              {error && <div className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
-              {loading && (
-                <div className="space-y-3">
-                  <Skeleton className="h-20" />
-                  <Skeleton className="h-20" />
-                </div>
-              )}
-              {!loading && results.length === 0 && (
-                <EmptyState title={t('ask.results.empty')} description={t('ask.results.emptyDescription')} />
-              )}
-              <div className="space-y-3">
-                {results.map((r, i) => {
-                  const { file, page } = sourceFrom(r.meta_data)
-                  return (
-                    <div key={i} className="rounded-md border bg-background p-4">
-                      <div className="mb-2 flex flex-wrap items-center gap-2">
-                        <Badge variant="default">#{i + 1}</Badge>
-                        {file && <Badge variant="outline" className="max-w-full truncate">{file}</Badge>}
-                        {page && <Badge variant="outline">{t('ask.results.page', { page })}</Badge>}
-                        <Badge variant="outline" className="ms-auto">{t('ask.results.score', { score: typeof r.score === 'number' ? r.score.toFixed(3) : r.score })}</Badge>
-                      </div>
-                      <p className="text-sm leading-relaxed text-muted-foreground">{r.text}</p>
-                    </div>
-                  )
-                })}
-              </div>
+            <FormField label={t('ask.limit')} error={limitValid ? null : t('ask.limitRange', { max: MAX_SOURCES })} className="max-w-44">
+              {(field) => <Input {...field} type="number" min={1} max={MAX_SOURCES} value={limit} onChange={(e) => setLimit(e.target.value)} />}
+            </FormField>
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" loading={busy === 'ask'} disabled={!canRun}>{t(busy === 'ask' ? 'chat.thinking' : 'ask.ask')}</Button>
+              <Button variant="outline" icon="search" loading={busy === 'search'} disabled={!canRun} onClick={() => run('search')}>
+                {t(busy === 'search' ? 'ask.searching' : 'ask.search')}
+              </Button>
             </div>
-          </AppCard>
-        </div>
+          </form>
+        </Section>
 
-        <div className="space-y-6">
-          <AppCard title={t('ask.context.title')}>
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge variant={selectedFileIds.length > 0 ? 'success' : 'warning'}>{t('ask.context.selected', { count: selectedFileIds.length })}</Badge>
-                {isLoadingFiles && <span className="text-sm text-muted-foreground">{t('ask.context.loading')}</span>}
-              </div>
-              {selectedFiles.length > 0 ? (
-                <div className="divide-y rounded-md border">
-                  {selectedFiles.map((file) => (
-                    <div key={file.file_id} className="flex flex-col gap-1 px-3 py-2 text-sm sm:flex-row sm:items-center sm:justify-between">
-                      <span className="font-medium">{file.file_name}</span>
-                      <code className="break-all font-mono text-[11px] text-muted-foreground">{file.file_id}</code>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="rounded-md border border-dashed bg-muted/20 p-4 text-sm text-muted-foreground">
-                  {t('ask.context.empty')} <Link to={`/projects/${activeProjectId}/files`} className="font-semibold text-primary underline-offset-4 hover:underline">{t('ask.context.openFiles')}</Link>
-                </div>
-              )}
-            </div>
-          </AppCard>
-
-          <AppCard title={t('ask.answer.title')}>
+        <Section
+          title={t('ask.answer')}
+          className="self-start"
+          action={answer && <IconButton icon="copy" label={t('common.copy')} onClick={() => copy(answer.text)} className="-my-2 -me-2" />}
+        >
+          <div aria-live="polite">
             {answer ? (
-              <div className="space-y-3">
-                <div className="rounded-md border bg-muted/20 p-4 text-sm leading-relaxed">{answer}</div>
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs text-muted-foreground">
-                    {t('ask.answer.grounded', { count: selectedFiles.length })}
-                    {selectedFiles.length > 0 && t('ask.answer.groundedList', { list: selectedFiles.map((f) => f.file_name).join(', ') })}
-                  </p>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => {
-                      void navigator.clipboard?.writeText(answer).then(() => toast.success(t('ask.answer.copied')))
-                    }}
-                  >
-                    {t('ask.answer.copy')}
-                  </Button>
-                </div>
-                <FeedbackButtons
-                  projectId={activeProjectId}
-                  question={askedQuestion ?? ''}
-                  answer={answer}
-                />
-              </div>
+              <>
+                <p className="mb-3 text-muted-foreground"><bdi>{answer.question}</bdi></p>
+                <Answer text={answer.text} />
+              </>
             ) : (
-              <EmptyState title={t('ask.answer.empty')} description={t('ask.answer.emptyDescription')} />
+              <EmptyState icon="chat" description={t('ask.noAnswerYet')} />
             )}
-          </AppCard>
-        </div>
+          </div>
+          {answer && (
+            <div className="mt-3 border-t pt-2">
+              <FeedbackButtons key={answer.id} projectId={projectId} question={answer.question} answer={answer.text} />
+            </div>
+          )}
+        </Section>
       </div>
-    </div>
+
+      <Section title={t('ask.resultsTitle')} hint={found ? t('ask.results', { count: found.passages.length }) : undefined}>
+        {found ? (
+          <ul className="space-y-3">
+            {found.passages.map((passage, index) => <PassageBox key={`${found.id}-${index}`} passage={passage} />)}
+          </ul>
+        ) : (
+          <EmptyState icon="search" description={t('ask.noResultsYet')} />
+        )}
+      </Section>
+    </Page>
   )
 }

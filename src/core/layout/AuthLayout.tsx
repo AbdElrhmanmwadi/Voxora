@@ -1,65 +1,49 @@
-import React from 'react'
-import Logo from '../../core/ui/Logo'
-import { useI18n } from '../../core/i18n'
+import React, { useEffect } from 'react'
+import { Link } from 'react-router-dom'
+import { useI18n } from '../i18n'
+import Logo from '../ui/Logo'
+import { SECTIONS } from './navigation'
+import SettingsButton from './SettingsButton'
 
-type Props = {
-  children: React.ReactNode
-}
+type Props = { title: string; subtitle?: string; children: React.ReactNode }
 
-export default function AuthLayout({ children }: Props) {
+/** Pages without a session: what Voxora is on one side, the form on the other. */
+export default function AuthLayout({ title, subtitle, children }: Props) {
   const { t } = useI18n()
 
-  return (
-    <main className="flex min-h-screen bg-background">
-      <div className="hidden lg:flex lg:w-1/2 lg:flex-col lg:justify-between lg:border-r lg:bg-foreground lg:p-12">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M3 12h4l3-8 4 16 3-8h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary-foreground" />
-            </svg>
-          </div>
-          <span className="text-sm font-bold tracking-tight font-display text-background">{t('brand.name')}</span>
-        </div>
-        <div className="max-w-md">
-          <h1 className="text-4xl font-bold tracking-tight font-display text-background text-balance">
-            {t('brand.tagline')}
-          </h1>
-          <p className="mt-4 text-base leading-relaxed text-background/60">
-            {t('brand.description')}
-          </p>
-          <div className="mt-10 grid grid-cols-2 gap-6">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-background/40 font-display">{t('brand.features.rag.title')}</p>
-              <p className="mt-1 text-sm text-background/70">{t('brand.features.rag.description')}</p>
-            </div>
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-background/40 font-display">{t('brand.features.agents.title')}</p>
-              <p className="mt-1 text-sm text-background/70">{t('brand.features.agents.description')}</p>
-            </div>
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-background/40 font-display">{t('brand.features.voice.title')}</p>
-              <p className="mt-1 text-sm text-background/70">{t('brand.features.voice.description')}</p>
-            </div>
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-background/40 font-display">{t('brand.features.translate.title')}</p>
-              <p className="mt-1 text-sm text-background/70">{t('brand.features.translate.description')}</p>
-            </div>
-          </div>
-        </div>
-        <p className="text-xs text-background/30">{t('brand.name')}</p>
-      </div>
+  useEffect(() => {
+    document.title = `${title} · Voxora`
+  }, [title])
 
-      <div className="flex flex-1 flex-col justify-center px-6 py-12 sm:px-12">
-        <div className="mx-auto w-full max-w-sm">
-          <div className="mb-8 lg:hidden">
-            <div className="flex items-center gap-2.5">
-              <Logo />
-              <span className="text-sm font-bold tracking-tight font-display">{t('brand.name')}</span>
-            </div>
-          </div>
-          {children}
+  return (
+    <div className="flex min-h-screen">
+      <aside className="hidden w-1/2 flex-col justify-between border-e bg-[#1d1816] p-12 text-[#fbfaf8] lg:flex">
+        <Logo />
+        <div className="max-w-md">
+          <p className="text-balance font-display text-4xl font-bold leading-tight tracking-tight">{t('brand.tagline')}</p>
+          <p className="mt-4 text-base text-[#fbfaf8]/70">{t('brand.description')}</p>
+          <dl className="mt-10 grid grid-cols-2 gap-6">
+            {SECTIONS.filter(({ path }) => path !== 'files').map(({ path, label }) => (
+              <div key={path}>
+                <dt className="font-display text-xs font-bold uppercase tracking-[0.2em] text-[#fbfaf8]/55">{t(label)}</dt>
+                <dd className="mt-1 text-[#fbfaf8]/80">{t(`brand.${path}`)}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
+        <span />
+      </aside>
+      <div className="flex min-w-0 flex-1 flex-col px-6 sm:px-12">
+        <header className="-me-2 flex min-h-16 items-center justify-between lg:justify-end">
+          <Link to="/" className="rounded-md lg:hidden"><Logo /></Link>
+          <SettingsButton />
+        </header>
+        <main className="mx-auto flex w-full max-w-sm flex-1 animate-fade-in flex-col justify-center pb-24 pt-8">
+          <h1 className="font-display text-2xl font-bold tracking-tight">{title}</h1>
+          {subtitle && <p className="mt-1.5 text-muted-foreground">{subtitle}</p>}
+          <div className="mt-8">{children}</div>
+        </main>
       </div>
-    </main>
+    </div>
   )
 }
