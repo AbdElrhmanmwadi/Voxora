@@ -1,13 +1,14 @@
 import axiosClient from '../../../core/api/axiosClient'
 import { saveBlobResponse } from '../../../core/api/downloadBlob'
-import { displayName } from '../../files/api/filesApi'
-import { ApiClientError, messageFor } from '../../../core/api/errors'
+import { ApiClientError, knownMessage, messageFor } from '../../../core/api/errors'
 
 export type JobStatus = 'pending' | 'processing' | 'completed' | 'failed'
 
 export interface TranslationJob {
   id: string
   status: JobStatus
+  /** Translation key saying why the job failed. */
+  error?: string
 }
 
 export async function createTranslation(projectId: string, fileId: string, source: string, target: string) {
@@ -21,14 +22,14 @@ export async function createTranslation(projectId: string, fileId: string, sourc
 }
 
 export async function getTranslation(id: string): Promise<TranslationJob> {
-  const { data } = await axiosClient.get<{ job: { status: JobStatus } }>(`/translate/status/${id}`)
-  return { id, status: data.job.status }
+  const { data } = await axiosClient.get<{ job: { status: JobStatus; error_message?: string | null } }>(`/translate/status/${id}`)
+  return { id, status: data.job.status, error: knownMessage(data.job.error_message ?? '') }
 }
 
 export async function downloadTranslation(id: string): Promise<void> {
   try {
     const response = await axiosClient.get<Blob>(`/translate/download/${id}`, { responseType: 'blob' })
-    saveBlobResponse(response, `translation-${id}.txt`, displayName)
+    saveBlobResponse(response, `translation-${id}.docx`)
   } catch (error) {
     // The error body arrives as a Blob too, because of the response type.
     if (error instanceof ApiClientError && error.data instanceof Blob) {

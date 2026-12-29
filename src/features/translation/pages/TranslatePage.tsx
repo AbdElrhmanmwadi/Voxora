@@ -149,7 +149,7 @@ function JobCard({ job }: { job: TranslationJob }) {
           <p className="flex items-center gap-3"><Spinner />{t(`translate.${job.status}`)}. {t('translate.keepWorking')}</p>
         )}
         {job.status === 'completed' && <Banner tone="success">{t('translate.completed')}</Banner>}
-        {job.status === 'failed' && <Banner>{t('errors.translation')}</Banner>}
+        {job.status === 'failed' && <Banner>{t(job.error ?? 'errors.translation')}</Banner>}
       </div>
       {job.status === 'completed' && (
         <Button icon="download" loading={downloading} onClick={download} className="mt-4">{t('translate.download')}</Button>

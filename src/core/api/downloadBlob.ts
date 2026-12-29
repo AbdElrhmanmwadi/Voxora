@@ -12,11 +12,11 @@ export function filenameFromContentDisposition(header: string | undefined, fallb
   return header?.match(/filename="?([^";]+)"?/i)?.[1] ?? fallback
 }
 
-export function saveBlobResponse(response: AxiosResponse<Blob>, fallback: string, rename = (name: string) => name) {
+export function saveBlobResponse(response: AxiosResponse<Blob>, fallback: string) {
   const url = URL.createObjectURL(response.data)
   const link = document.createElement('a')
   link.href = url
-  link.download = rename(filenameFromContentDisposition(response.headers['content-disposition'], fallback))
+  link.download = filenameFromContentDisposition(response.headers['content-disposition'], fallback)
   link.click()
   // Some browsers start reading the file only after this task ends.
   setTimeout(() => URL.revokeObjectURL(url), 10_000)

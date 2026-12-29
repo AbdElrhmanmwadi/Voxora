@@ -44,6 +44,7 @@ const KNOWN: Record<string, string> = {
   'agent session not found': 'errors.chatMissing',
   'email or username already registered': 'errors.registered',
   'the answer was cut off. please try again.': 'errors.cut',
+  'no text could be read from this file.': 'errors.noText',
   'the ai service has reached its usage limit. please try again later.': 'errors.aiLimit',
   'the ai service is not available right now. please try again later.': 'errors.aiDown'
 }
@@ -56,11 +57,14 @@ function firstString(...values: unknown[]): string | undefined {
   return values.find((value): value is string => typeof value === 'string' && value.trim() !== '')
 }
 
+/** Key for a sentence or signal of the server that the app has its own words for. */
+export const knownMessage = (text: string): string | undefined => KNOWN[text.trim().toLowerCase()]
+
 /** Message for a failed response, whichever client made the request. */
 export function messageFor(status: number | undefined, data?: unknown): string {
   const body = asRecord(data)
   for (const value of [body.detail, body.message, body.signal, body.status]) {
-    const known = typeof value === 'string' ? KNOWN[value.trim().toLowerCase()] : undefined
+    const known = typeof value === 'string' ? knownMessage(value) : undefined
     if (known) return known
   }
   if (status === undefined) return 'errors.network'
