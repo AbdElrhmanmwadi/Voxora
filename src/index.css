@@ -52,6 +52,9 @@
 	/* Letter spacing breaks the joins between Arabic letters. */
 	[dir='rtl'] * { letter-spacing: 0 !important; }
 
+	/* List items pass on the page's alignment, which is wrong for text in the other direction. */
+	[dir='auto'] { text-align: start; }
+
 	button, input, textarea, select { font: inherit; }
 
 	:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 2px; }

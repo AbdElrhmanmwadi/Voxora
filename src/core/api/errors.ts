@@ -43,6 +43,7 @@ const KNOWN: Record<string, string> = {
   'translation job not found': 'errors.translationMissing',
   'agent session not found': 'errors.chatMissing',
   'email or username already registered': 'errors.registered',
+  'the answer was cut off. please try again.': 'errors.cut',
   'the ai service has reached its usage limit. please try again later.': 'errors.aiLimit',
   'the ai service is not available right now. please try again later.': 'errors.aiDown'
 }

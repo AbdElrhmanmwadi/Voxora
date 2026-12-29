@@ -72,8 +72,8 @@ function Ask({ projectId }: { projectId: string }) {
             }}
           >
             <div className="relative">
-              <Textarea aria-label={t('ask.question')} value={text} maxLength={8000} onChange={(e) => setText(e.target.value)} className="pe-12" />
-              <div className="absolute end-0.5 top-0.5">
+              <Textarea aria-label={t('ask.question')} value={text} maxLength={8000} onChange={(e) => setText(e.target.value)} className="pb-12" />
+              <div className="absolute bottom-1 end-0.5">
                 <VoiceRecordButton disabled={busy !== null} onText={setText} onError={setError} />
               </div>
             </div>
